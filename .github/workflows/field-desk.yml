@@ -2,6 +2,10 @@ name: Field Desk review
 on:
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
 jobs:
   field-desk:
     runs-on: ubuntu-latest
@@ -23,6 +27,7 @@ jobs:
         if: always()
         with:
           name: field-desk-synthetic-mobile
+          include-hidden-files: true
           path: |
             .field-qa/*.png
             .field-qa/results.json
