@@ -37,12 +37,10 @@ import {
 import Drawer from "./Drawer";
 import { ConversationBubbles } from "./ConversationBubbles";
 import { LIVE_MESSAGE_QUERY_OPTIONS, type UnifiedCommunicationThreadDetail } from "@/lib/communications";
-import LeadTypePicker from "./LeadTypePicker";
-import { FUNDING_INTENTS, type FundingIntent, type LeadType } from "@/lib/leadTypes";
 
 type WorkspaceTab = "overview" | "messages" | "notes" | "outcome" | "file" | "manage";
 type EditorMode = "details" | "edit" | "reschedule";
-type FileAction = "none" | "update_linked" | "link_existing" | "create_ai_intake" | "create_funding_loan" | "promote_draft";
+type FileAction = "none" | "update_linked" | "link_existing" | "create_funding_loan" | "promote_draft";
 
 const TAB_ITEMS: Array<{ key: WorkspaceTab; label: string; icon: typeof UserRound }> = [
   { key: "overview", label: "Overview", icon: UserRound },
@@ -415,10 +413,8 @@ function Outcome({
   const [followUpAt, setFollowUpAt] = useState("");
   const [fileAction, setFileAction] = useState<FileAction>(workspace.application || workspace.funding_file ? "update_linked" : "none");
   const [existingFile, setExistingFile] = useState<AppointmentFileOption | null>(null);
-  const [leadType, setLeadType] = useState<LeadType | null>(workspace.appointment.lead_type ?? null);
-  const [fundingIntent, setFundingIntent] = useState<FundingIntent | "">(workspace.appointment.funding_intent ?? "");
-  const [pin, setPin] = useState("");
-  const [pinConfirm, setPinConfirm] = useState("");
+  const leadType = workspace.appointment.lead_type;
+  const fundingIntent = workspace.appointment.funding_intent;
   const [applyBookingData, setApplyBookingData] = useState(false);
   const [documents, setDocuments] = useState<string[]>([]);
   const [confirmed, setConfirmed] = useState(false);
@@ -446,7 +442,6 @@ function Outcome({
         lead_type: leadType,
         funding_intent: fundingIntent || null,
         variant: fundingIntent === "mca_refinance" ? "mca_refinance" : leadType,
-        secure_room_pin: pin || null,
         // Room delivery is intentionally a separate post-commit action. The
         // outcome transaction must finish before any client communication can
         // be accepted by a provider.
@@ -464,8 +459,7 @@ function Outcome({
 
   const needsConfirmation = effects.has("file_action") || effects.has("close_enquiry");
   const fileReady = !effects.has("file_action") || (fileAction !== "none" && (fileAction !== "link_existing" || Boolean(existingFile)));
-  const pinReady = fileAction !== "create_ai_intake" || (Boolean(leadType) && /^\d{6}$/.test(pin) && pin === pinConfirm);
-  const ready = Boolean(selected && fileReady && pinReady && (!effects.has("schedule_follow_up") || followUpAt) && (!needsConfirmation || (confirmed && note.trim())));
+  const ready = Boolean(selected && fileReady && (!effects.has("schedule_follow_up") || followUpAt) && (!needsConfirmation || (confirmed && note.trim())));
 
   return (
     <div className="appointmentCrmOutcome">
@@ -479,14 +473,14 @@ function Outcome({
       {selected ? (
         <section className="panel">
           <div className="panel-h"><b>Reviewed action</b></div>
+          {workspace.capabilities.can_start_application && <div className="panel-b"><a className="btn pri" href={workspace.appointment.prospect_id ? `/?new=1&prospect=${workspace.appointment.prospect_id}` : "/?new=1"}>Start UltraFlex application</a><p>New applicants complete their own secure application. Link the verified file here after review.</p></div>}
           <div className="panel-b appointmentCrmForm">
             <label><span className="lbl">Meeting notes{needsConfirmation ? " *" : ""}</span><textarea className="field" rows={5} value={note} onChange={(event) => setNote(event.target.value)} /></label>
             {effects.has("schedule_follow_up") ? <label><span className="lbl">Follow-up date and time *</span><input className="field" type="datetime-local" value={followUpAt} onChange={(event) => setFollowUpAt(event.target.value)} /></label> : null}
             {effects.has("file_action") ? (
               <>
-                <label><span className="lbl">File action *</span><select className="field" value={fileAction} onChange={(event) => { setFileAction(event.target.value as FileAction); setExistingFile(null); }}><option value="none">Choose an action</option>{workspace.draft_file && workspace.draft_file.lifecycle === "draft" ? <option value="promote_draft">Promote draft file{workspace.draft_file.case_ref ? ` ${workspace.draft_file.case_ref}` : ""}</option> : null}{workspace.application || workspace.funding_file ? <option value="update_linked">Update linked file</option> : null}<option value="link_existing">Link an existing file</option><option value="create_ai_intake">Create AI Intake</option>{workspace.capabilities.can_create_funding_loan ? <option value="create_funding_loan">Create Funding file</option> : null}</select></label>
+                <label><span className="lbl">File action *</span><select className="field" value={fileAction} onChange={(event) => { setFileAction(event.target.value as FileAction); setExistingFile(null); }}><option value="none">Choose an action</option>{workspace.draft_file && workspace.draft_file.lifecycle === "draft" ? <option value="promote_draft">Promote draft file{workspace.draft_file.case_ref ? ` ${workspace.draft_file.case_ref}` : ""}</option> : null}{workspace.application || workspace.funding_file ? <option value="update_linked">Update linked file</option> : null}<option value="link_existing">Link an existing file</option>{workspace.capabilities.can_create_funding_loan ? <option value="create_funding_loan">Create Funding file</option> : null}</select></label>
                 {fileAction === "link_existing" ? <FilePicker appointmentId={workspace.appointment.id} value={existingFile} onChange={setExistingFile} /> : null}
-                {fileAction === "create_ai_intake" ? <div className="appointmentCrmIntakeRouting"><LeadTypePicker value={leadType} onChange={setLeadType} compact /><label><span className="lbl">Funding need <small>optional</small></span><select className="field" value={fundingIntent} onChange={(event) => setFundingIntent(event.target.value as FundingIntent | "")}><option value="">Not selected yet</option>{FUNDING_INTENTS.map((intent) => <option key={intent.key} value={intent.key}>{intent.label}</option>)}</select><small>Business type controls the client experience. Main Street plus MCA refinance routes to the specialized MCA intake.</small></label><div className="appointmentCrmFieldGrid"><label><span className="lbl">Six-digit room PIN</span><input className="field" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label><label><span className="lbl">Confirm PIN</span><input className="field" inputMode="numeric" maxLength={6} value={pinConfirm} onChange={(event) => setPinConfirm(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label></div><div className="note"><b>Client delivery follows creation.</b><span style={{ display: "block", marginTop: 4 }}>Finish creating the intake, then send room access from the committed secure-room workflow.</span></div></div> : null}
                 {fileAction !== "none" ? <CheckRow checked={applyBookingData} onChange={setApplyBookingData} label="Apply the reviewed booking data to the destination file" /> : null}
               </>
             ) : null}
@@ -518,7 +512,7 @@ function FileWorkspace({ workspace, callApi, refresh, onOutcome }: { workspace: 
           {workspace.draft_file ? <LinkedFile label={workspace.draft_file.lifecycle === "draft" ? "Draft file (opened by this booking)" : "Dealer file"} title={workspace.draft_file.name} detail={workspace.draft_file.case_ref || workspace.draft_file.status} href={workspace.draft_file.href} /> : null}
           {workspace.application ? <LinkedFile label="AI Intake" title={workspace.application.vertical.replaceAll("_", " ")} detail={workspace.application.underwriting_status.replaceAll("_", " ")} href={`${FUNDING_APP_URL}/admin/ai-underwriter-leads?lead=${workspace.application.intake_id}&view=underwriting`} /> : null}
           {workspace.funding_file ? <LinkedFile label="Funding file" title={workspace.funding_file.entity_name || workspace.funding_file.deal_id} detail={`${workspace.funding_file.stage.replaceAll("_", " ")} · ${money(workspace.funding_file.amount)}`} href={`${FUNDING_APP_URL}/loans/${workspace.funding_file.loan_id}`} /> : null}
-          {!workspace.application && !workspace.funding_file && !workspace.draft_file ? <div className="appointmentCrmEmpty">No file is linked. Use a reviewed Qualified outcome to create one, or search below.</div> : null}
+          {!workspace.application && !workspace.funding_file && !workspace.draft_file ? <div className="appointmentCrmEmpty">No file is linked. Start an applicant-owned UltraFlex application from the outcome review, or link an existing file below.</div> : null}
         </div>
       </section>
       <section className="panel">

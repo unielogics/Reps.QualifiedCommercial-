@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
@@ -198,6 +199,7 @@ export default function ProspectMoveDialog({
         ? "The next follow-up will be cleared and prospect outreach will be disabled. No email will be sent."
         : "This changes the pipeline stage. No email is sent unless you explicitly choose one below.";
 
+  if (isConverted && prospect.lead_type === "main_street" && !prospect.converted_intake_id && !prospect.converted_application_id) return <Modal title="Start their application" onClose={onClose} width={560}><div className="fieldHandoff"><h2>Keep the applicant in control.</h2><p>Start with UltraFlex, or choose the full EZ Term path inside the application. This lead moves to Converted when the verified applicant agrees to share progress.</p><Link className="btn pri" href={`/?new=1&prospect=${prospect.id}`}>Start UltraFlex application →</Link><button className="btn" onClick={onClose}>Back to lead</button></div></Modal>;
   return <Modal title={isConverted ? `Convert ${prospect.name}` : `Move ${prospect.name}`} width={760} onClose={onClose}>
     <div className="prospectMoveDialog">
       <div className="prospectMoveRoute"><span><small>Current stage</small><b>{current?.label ?? prospect.stage_label ?? prospect.stage_key}</b></span><span aria-hidden>→</span><span><small>Destination</small><b>{destination.label}</b></span></div>

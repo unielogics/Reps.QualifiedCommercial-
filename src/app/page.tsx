@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { useMe } from "@/lib/useMe";
 import ApplicationWizardDrawer from "@/components/ApplicationWizardDrawer";
+import FieldVisits from "@/components/FieldVisits";
 
 type OwnerSummary = { id: string; name: string; email: string | null; ownership_pct: number | null };
 type Row = {
@@ -151,9 +152,9 @@ export default function Portfolio() {
 
   return (
     <>
+      <FieldVisits onStart={() => { setCreating(true); setCreatingMinimized(false); }} />
       <div className="hd portfolioHeading">
-        <div><h2>{isRep ? "Portfolio" : "All applications"}</h2><p className="lede">Search, verify, and manage every active funding file.</p></div>
-        <button type="button" className="btn pri" onClick={() => { setCreating(true); setCreatingMinimized(false); }}>Open new application</button>
+        <div><h2>Existing files</h2><p className="lede">Continue an application or review its next requirements.</p></div>
       </div>
 
       <div className={`portfolioControls mt${isSuperAdmin ? " withArchive" : ""}`}>
@@ -180,7 +181,8 @@ export default function Portfolio() {
         <button type="button" className="btn portfolioSort" onClick={() => setSortDir((value) => value === "desc" ? "asc" : "desc")}>Updated {sortDir === "desc" ? "newest ↓" : "oldest ↑"}</button>
       </div>
 
-      <div className="panel mt">
+      {portfolio.isError && <div className="fieldError" role="alert">Could not load existing files. <button className="btn" onClick={() => void portfolio.refetch()}>Retry</button></div>}
+      <div className="panel mt fieldPortfolioPanel">
         <div className="tblwrap">
           <table className="tbl portfolioTable">
             <thead><tr><th>Applicant</th><th>Owners</th><th>Where</th><th>Stage</th><th>Bank</th><th>Credit</th><th className="r">Requested</th><th>Updated</th><th aria-label="Actions" /></tr></thead>
