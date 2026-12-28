@@ -15,8 +15,7 @@ import type {
 } from "@/lib/prospects";
 import BusinessAddressFields from "./BusinessAddressFields";
 import Drawer from "./Drawer";
-import ProgramSelect, { GENERAL_PROGRAM_KEY, GENERAL_PROGRAM_NAME } from "./ProgramSelect";
-import LeadTypePicker from "./LeadTypePicker";
+import ProgramSelect from "./ProgramSelect";
 import {
   FUNDING_INTENTS,
   leadTypeDefinition,
@@ -139,15 +138,15 @@ export default function BookingDrawer({
   const [dayIndex, setDayIndex] = useState(0);
   const [inviteeName, setInviteeName] = useState(initialName ?? "");
   const [company, setCompany] = useState(initialCompany ?? prospect?.business_name ?? prospect?.dealer_name ?? "");
-  const [leadType, setLeadType] = useState<LeadType | null>(prospect?.lead_type ?? null);
+  const [leadType, setLeadType] = useState<LeadType>(prospect?.lead_type ?? "main_street");
   const [fundingIntent, setFundingIntent] = useState<FundingIntent | "">(prospect?.funding_intent ?? "");
   const [inviteeEmail, setInviteeEmail] = useState(initialEmail ?? "");
   const [inviteePhone, setInviteePhone] = useState(initialPhone ?? "");
   const [notes, setNotes] = useState(initialNotes ?? "");
   const [meetingMode, setMeetingMode] = useState<MeetingMode>("video");
   const [meetingLocation, setMeetingLocation] = useState("");
-  const [programKey, setProgramKey] = useState(GENERAL_PROGRAM_KEY);
-  const [programName, setProgramName] = useState(GENERAL_PROGRAM_NAME);
+  const [programKey, setProgramKey] = useState("small_business_fast_working_capital");
+  const [programName, setProgramName] = useState("UltraFlex Term Loan");
   const [requestedAmount, setRequestedAmount] = useState("");
   const [address, setAddress] = useState<AddressParts>({ address: "", city: "", state: "", zip: "" });
   const [smsConsent, setSmsConsent] = useState(false);
@@ -491,7 +490,7 @@ export default function BookingDrawer({
                 onClick={() => {
                   setSourceMode("lead");
                   setDealerId("");
-                  setLeadType(null);
+                  setLeadType("main_street");
                   setFundingIntent("");
                 }}
               >
@@ -548,7 +547,7 @@ export default function BookingDrawer({
             </div>
           ) : (
             <div style={{ display: "grid", gap: 14 }}>
-              {!prospect && <LeadTypePicker value={leadType} onChange={setLeadType} compact />}
+              {!prospect && <p className="fieldMuted">Main Street business · UltraFlex is the starting program.</p>}
               {!prospect && <label>
                 <span className="lbl">Funding need <small>optional</small></span>
                 <select

@@ -63,6 +63,7 @@ export default function MarketingPage() {
   const [sortBy, setSortBy] = useState<SortKey>(() => (searchParams.get("sort") as SortKey | null) ?? "last_activity");
   const [sortDir, setSortDir] = useState<"asc" | "desc">(() => searchParams.get("dir") === "asc" ? "asc" : "desc");
   const [quickAddSeed, setQuickAddSeed] = useState<{ contact_id?: string | null; name?: string | null; dealer_name?: string | null; business_name?: string | null; email?: string | null; phone?: string | null; lead_type?: LeadType | null; funding_intent?: FundingIntent | null } | null>(null);
+  useEffect(() => { if (searchParams.get('quick') === '1') setQuickAddSeed({}); }, [searchParams]);
   const [adminOpen, setAdminOpen] = useState(false);
   const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
   const [moveConflict, setMoveConflict] = useState<string | null>(null);

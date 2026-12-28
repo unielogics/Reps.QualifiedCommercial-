@@ -39,8 +39,8 @@ export default function ActionHub() {
         {open && (
           <div className="popmenu">
             <button type="button" className="mi" onClick={() => { setOpen(false); setApplicationMinimized(false); setDrawer("application"); }}>
-              Open application
-              <small>Start the guided five-step file flow.</small>
+              Start UltraFlex application
+              <small>Capture a visit and prepare the applicant handoff.</small>
             </button>
             <button type="button" className="mi" onClick={() => { setOpen(false); setDrawer("booking"); }}>
               Book appointment

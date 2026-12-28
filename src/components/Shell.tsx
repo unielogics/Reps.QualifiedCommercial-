@@ -104,7 +104,7 @@ function formatTopTime(value: Date) {
 }
 
 const REP_NAV: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: "/", label: "Portfolio", icon: "home" },
+  { href: "/", label: "My day", icon: "home" },
   { href: "/marketing", label: "Marketing", icon: "contacts" },
   { href: "/products", label: "Products", icon: "products" },
   { href: "/inbox", label: "Inbox", icon: "chat" },
@@ -120,6 +120,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [now, setNow] = useState<Date | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [clearingNotifications, setClearingNotifications] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [dark, setDark] = useState(false);
   const { name, email, isRep, isTeam, isSuperAdmin, isResolving, needsPhone, consoles, canEnter, needsAcknowledgment } = useMe();
   const { getToken } = useAuth();
   const { user } = useUser();
@@ -180,6 +182,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       if (window.localStorage.getItem("qc-nav") === "open") setRail(false);
+      const obsidian = window.localStorage.getItem("qc-field-theme") === "obsidian";
+      setDark(obsidian);
+      document.documentElement.dataset.theme = obsidian ? "obsidian" : "light";
     } catch {
       /* ignore */
     }
@@ -210,7 +215,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     };
   }, [notificationsOpen]);
 
-  useEffect(() => setNotificationsOpen(false), [pathname]);
+  useEffect(() => { setNotificationsOpen(false); setMoreOpen(false); }, [pathname]);
 
   const toggleRail = () =>
     setRail((r) => {
@@ -438,7 +443,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <ActionHub />
         </div>
         <nav className="mobileTabs" aria-label="Field Desk sections">
-          {DESKTOP_NAV.map((item) => {
+          {[{href:"/",label:"My day",icon:"home" as IconName},{href:"/marketing",label:"Leads",icon:"contacts" as IconName},{href:"/new",label:"Apply",icon:"plus" as IconName},{href:"/calendar",label:"Schedule",icon:"calendar" as IconName}].map((item) => {
             const on = isActiveNavItem(item.href);
             return (
               <Link
@@ -460,7 +465,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
+          <button type="button" className={moreOpen ? "on" : ""} aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}><Icon name="settings" /><span>More</span></button>
         </nav>
+        {moreOpen && <nav className="fieldMoreMenu" aria-label="More Field Desk sections">{DESKTOP_NAV.filter(item => !["/", "/marketing", "/calendar"].includes(item.href)).map(item => <Link key={item.href} href={item.href}><Icon name={item.icon} />{item.label}</Link>)}<button type="button" onClick={() => { const next = !dark; setDark(next); document.documentElement.dataset.theme = next ? "obsidian" : "light"; try { localStorage.setItem("qc-field-theme", next ? "obsidian" : "light"); } catch { /* Appearance remains available in memory. */ } }}>{dark ? "Light appearance" : "Obsidian appearance"}</button></nav>}
         <div className="content content--wide">
           {/* Above the page, not inside it: the prompt has to be visible
               wherever you land, not only on one screen you might not open. */}

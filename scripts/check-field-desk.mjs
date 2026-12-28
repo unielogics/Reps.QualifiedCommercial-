@@ -1,0 +1,91 @@
+/** Render the actual home/Shell/form components. Auth and API are synthetic; never run against production. */
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const { build } = await import(process.env.ESBUILD_MODULE ? pathToFileURL(process.env.ESBUILD_MODULE).href : "esbuild");
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : "playwright");
+const root = process.cwd();
+const out = resolve(root, ".field-qa");
+await mkdir(out, { recursive:true });
+const navigation = `import React,{useSyncExternalStore} from 'react';
+const listeners=new Set(); const notify=()=>listeners.forEach(fn=>fn());
+window.addEventListener('popstate',notify);
+const sub=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
+export const usePathname=()=>useSyncExternalStore(sub,()=>location.pathname);
+export const useSearchParams=()=>{const s=useSyncExternalStore(sub,()=>location.search);return React.useMemo(()=>new URLSearchParams(s),[s])};
+export const useParams=()=>({id:location.pathname.split('/').pop()});
+export const push=url=>{if(url==='/new')url='/?new=1';history.pushState({},'',url);notify()};
+const router={push,replace:push,refresh:()=>location.reload(),back:()=>history.back()};
+export const useRouter=()=>router;
+export const redirect=push; export const notFound=()=>null;`;
+await writeFile(resolve(out,"navigation.jsx"), navigation);
+await writeFile(resolve(out,"clerk.jsx"), `import React from 'react';
+const getToken=async()=> 'synthetic-fixture';
+export const useAuth=()=>({getToken,isSignedIn:true,userId:'rep-synthetic'});
+export const useUser=()=>({isLoaded:true,user:{twoFactorEnabled:true,passkeys:[],imageUrl:null}});
+export const SignedIn=({children})=>children; export const SignedOut=()=>null;
+export const ClerkProvider=({children})=>children;
+export const UserButton=()=>null; UserButton.MenuItems=()=>null; UserButton.Link=()=>null;
+export const useClerk=()=>({});`);
+await writeFile(resolve(out,"link.jsx"), `import React from 'react';import {push} from './navigation';export default function Link({href,children,prefetch,...props}){return <a {...props} href={href} onClick={e=>{props.onClick?.(e);if(!e.defaultPrevented&&href.startsWith('/')){e.preventDefault();push(href)}}}>{children}</a>}`);
+await writeFile(resolve(out,"entry.jsx"), `import React from 'react';import{createRoot}from'react-dom/client';import{Providers}from'../src/app/providers';import{Shell}from'../src/components/Shell';import Home from'../src/app/page';import Visit from'../src/app/applications/field/[id]/page';import{usePathname}from'./navigation';import'../src/app/globals.css';import'../src/app/field-desk.css';function App(){const path=usePathname();return <Providers><Shell>{path.startsWith('/applications/field/')?<Visit/>:path.startsWith('/applications/')?<div data-existing-file>Existing file route preserved</div>:<Home/>}</Shell></Providers>}createRoot(document.getElementById('root')).render(<App/>);`);
+await build({entryPoints:[resolve(out,"entry.jsx")],outfile:resolve(out,"app.js"),bundle:true,jsx:"automatic",format:"esm",sourcemap:false,
+  alias:{"@clerk/nextjs":resolve(out,"clerk.jsx"),"next/navigation":resolve(out,"navigation.jsx"),"next/link":resolve(out,"link.jsx")},
+  define:{"process.env.NODE_ENV":'"development"',"process.env.NEXT_PUBLIC_API_URL":'"http://localhost"',"process.env.NEXT_PUBLIC_FUNDING_URL":'"https://app.qualifiedcommercial.com"'},
+  logLevel:"warning"});
+const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Field Desk synthetic QA</title><link rel="stylesheet" href="/app.css"><style>:root{--font-inter:Arial;--font-inter-tight:Arial}</style><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`;
+const server=createServer(async(req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;try{if(pathname==='/app.js'||pathname==='/app.css'){res.setHeader('Content-Type',pathname.endsWith('.css')?'text/css':'text/javascript');res.end(await readFile(resolve(out,pathname.slice(1))))}else if(pathname==='/qc-icon.svg'){res.setHeader('Content-Type','image/svg+xml');res.end(await readFile(resolve(root,'public/qc-icon.svg')))}else{res.setHeader('Content-Type','text/html');res.end(html)}}catch{res.statusCode=404;res.end()}});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const base=`http://127.0.0.1:${server.address().port}`;
+const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})});
+const errors=[]; const unexpected=[]; const writes=[]; const screenshots=[];
+const id='f1111111-1111-4111-8111-111111111111';
+const fixture=(id,business,linked=false)=>({id,prospect_id:'a1111111-1111-4111-8111-111111111111',business_name:business,contact_name:'Avery Reed',program_key:'small_business_fast_working_capital',amount:100000,goal:'working_capital',locale:'en',created_at:'2026-12-28T14:00:00Z',linked,status:linked?'linked':'awaiting_applicant',application_url:`https://qualifiedcommercial.com/ultraflex?field=${id}#apply`,prospect_url:'/marketing/prospects/a1111111-1111-4111-8111-111111111111',follow_up_at:null,progress:linked?{stage:'banking',saved_steps:['contact','verification']}:{}});
+let visits=[fixture(id,'Juniper & Oak Market'),fixture('f2222222-2222-4222-8222-222222222222','Northline Workshop',true)];
+const legacy={id:'legacy-file',case_ref:'QC-1042',name:'Existing Business File',address:null,city:'Newark',state:'NJ',status:'active',funding_goal:75000,bank_linked:false,credit_returned:false,verified:false,audit_client_since:null,created_at:'2026-12-01',updated_at:'2026-12-28',archived_at:null,owners:[],application_lifecycle:'active',is_training:false,workflow_ungated:false};
+let failSave=false; let failList=false;
+async function setup(page){page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),path=url.pathname;
+  if(path.startsWith('/api/v1/')){const respond=(json,status=200)=>route.fulfill({status,json});
+    if(path==='/api/v1/auth/me')return respond({id:'rep-synthetic',name:'Taylor Reed',email:'rep@example.com',role:'field_rep',account_types:['field_desk'],dealer_prospect_pipeline_enabled:true});
+    if(path==='/api/v1/dealer-os/field-desk/applications'){
+      if(request.method()==='POST'){const body=request.postDataJSON();writes.push(body);if(failSave){failSave=false;return respond({detail:'Connection interrupted. Retry your saved request.'},503)}const row={...fixture('f3333333-3333-4333-8333-333333333333',body.business_name),program_key:body.program_key,amount:body.amount,locale:body.locale};if(body.program_key==='small_business_ez_term')row.application_url=`https://qualifiedcommercial.com/small-business-loans/ez-term-loan?field=${row.id}#apply`;visits=[row,...visits];return respond(row)}return failList?respond({detail:'Unavailable'},503):respond({items:visits});}
+    if(path.startsWith('/api/v1/dealer-os/field-desk/applications/'))return respond(visits.find(v=>v.id===path.split('/').pop()));
+    if(path.startsWith('/api/v1/dealer-os/portfolio'))return respond({items:[legacy],total:1,limit:10,offset:0});
+    if(path==='/api/v1/dealer-os/unread-summary')return respond({total:0,per_file:{}});
+    if(path==='/api/v1/notifications')return respond({unread_count:0,items:[]});
+    if(path==='/api/v1/communications/sync-state')return respond({revision:'fixture'});
+    if(path.includes('/communications/events'))return route.fulfill({status:200,contentType:'text/event-stream',body:': fixture\n\n'});
+    unexpected.push(`${request.method()} ${path}`);return respond({detail:'Unexpected fixture route'},500);
+  }
+  if(url.origin===base)return route.continue();
+  unexpected.push(request.url());return route.abort();
+});}
+async function capture(page,name){await page.screenshot({path:resolve(out,`${name}.png`),fullPage:false});screenshots.push(`${name}.png`)}
+async function noOverflow(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'viewport overflow')}
+try{
+  for(const width of [360,390,430,768,1440]){
+    visits=[fixture(id,'Juniper & Oak Market'),fixture('f2222222-2222-4222-8222-222222222222','Northline Workshop',true)];
+    const page=await browser.newPage({viewport:{width,height:width===1440?1000:844},deviceScaleFactor:1});await setup(page);
+    await page.goto(base);await page.getByRole('heading',{name:'Recent field visits'}).waitFor();await page.getByRole('heading',{name:'Juniper & Oak Market'}).waitFor();await noOverflow(page);await capture(page,`home-${width}`);
+    await page.getByRole('button',{name:'Start UltraFlex application',exact:true}).click();await page.getByRole('heading',{name:'Who are you meeting?'}).waitFor();await noOverflow(page);await capture(page,`contact-${width}`);
+    if(width===390){await page.setViewportSize({width,height:480});await page.getByLabel('Mobile phone').focus();await noOverflow(page);await capture(page,'keyboard-390');await page.setViewportSize({width,height:844})}
+    const dialog=page.getByRole('dialog');await dialog.getByLabel('Business name',{exact:true}).fill('Fixture Coffee House');await dialog.getByLabel('Contact’s real name').fill('Avery Reed');await dialog.getByLabel('Email',{exact:true}).fill('avery@example.com');await dialog.getByLabel('Mobile phone').fill('2025550147');await dialog.getByRole('checkbox').check();await dialog.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('heading',{name:'What would help them grow?'}).waitFor();await noOverflow(page);await capture(page,`amount-${width}`);
+    await dialog.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await dialog.getByLabel('Business name',{exact:true}).inputValue(),'Fixture Coffee House');await dialog.getByRole('button',{name:'Continue',exact:true}).click();
+    if(width===390){failSave=true;await dialog.getByRole('button',{name:'Save & prepare handoff'}).click();await page.getByRole('alert').filter({hasText:'Connection interrupted'}).waitFor();await capture(page,'retry-390')}
+    await dialog.getByRole('button',{name:'Save & prepare handoff'}).click();await page.getByRole('heading',{name:'Let them take it from here.'}).waitFor();await noOverflow(page);await capture(page,`handoff-${width}`);
+    assert.equal(writes.at(-1).program_key,'small_business_fast_working_capital');assert.equal('secure_room_pin' in writes.at(-1),false);
+    if(width===390)assert.equal(writes.at(-1).request_id,writes.at(-2).request_id,'retry must retain request ID');
+    const storage=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));assert(!storage.includes('avery@example')&&!storage.includes('Fixture Coffee'));
+    await dialog.getByRole('button',{name:'Back to my day'}).click();
+    if(width<=430){await page.getByRole('button',{name:'More',exact:true}).click();await page.getByRole('button',{name:'Obsidian appearance'}).click();await page.getByRole('button',{name:'More',exact:true}).click();await capture(page,`obsidian-${width}`);await noOverflow(page)}
+    await page.close();
+  }
+  const page=await browser.newPage({viewport:{width:390,height:844}});await setup(page);await page.goto(base+'/?new=1');await page.getByRole('heading',{name:'Who are you meeting?'}).waitFor();let dialog=page.getByRole('dialog');await dialog.getByText('Need a full application?',{exact:true}).click();await dialog.getByRole('button',{name:'Use EZ Term full application'}).click();await dialog.getByLabel('Business name',{exact:true}).fill('Fixture Second Business');await dialog.getByLabel('Contact’s real name').fill('Jordan Lane');await dialog.getByLabel('Email',{exact:true}).fill('jordan@example.com');await dialog.getByLabel('Mobile phone').fill('2025550118');await dialog.getByRole('checkbox').check();await dialog.getByRole('button',{name:'Continue',exact:true}).click();await capture(page,'ez-term-390');await dialog.getByRole('button',{name:'Save & prepare handoff'}).click();await page.getByRole('heading',{name:'Let them take it from here.'}).waitFor();assert.equal(writes.at(-1).program_key,'small_business_ez_term');await dialog.getByRole('button',{name:'Back to my day'}).click();
+  await page.getByText('Existing Business File',{exact:true}).click();await page.locator('[data-existing-file]').waitFor();assert(page.url().endsWith('/applications/legacy-file'));await page.close();
+  const progressPage=await browser.newPage({viewport:{width:390,height:844}});await setup(progressPage);await progressPage.goto(base+'/applications/field/f2222222-2222-4222-8222-222222222222');await progressPage.getByRole('heading',{name:'Saved application progress'}).waitFor();await noOverflow(progressPage);await capture(progressPage,'progress-390');await progressPage.reload();await progressPage.getByRole('heading',{name:'Saved application progress'}).waitFor();await progressPage.close();
+  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
+  await writeFile(resolve(out,'results.json'),JSON.stringify({status:'passed',screenshots,widths:[360,390,430,768,1440],checks:['default product','explicit EZ Term','back retains input','same-key retry','existing file destination','no contact storage','no viewport overflow','light and Obsidian','no external requests'],note:'Actual source components; synthetic auth/API and local navigation adapter. Does not establish hosted Clerk or real provider operation.'},null,2));
+  console.log(JSON.stringify({status:'passed',screenshots:screenshots.length,writes:writes.length}));
+}finally{await browser.close();server.close()}

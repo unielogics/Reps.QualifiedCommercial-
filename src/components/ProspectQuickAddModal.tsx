@@ -20,7 +20,6 @@ import Modal from "./Modal";
 import ProspectCollateralSelector, { type ProspectCollateralSelection } from "./ProspectCollateralSelector";
 import ProspectEmailComposer from "./ProspectEmailComposer";
 import ProspectSenderIdentityCard from "./ProspectSenderIdentityCard";
-import LeadTypePicker from "./LeadTypePicker";
 import { FUNDING_INTENTS, leadTypeDefinition, type FundingIntent, type LeadType } from "@/lib/leadTypes";
 
 type CreateIntent = "prospect_only" | "first_email";
@@ -50,7 +49,7 @@ export default function ProspectQuickAddModal({
   const formRef = useRef<HTMLFormElement>(null);
   const [name, setName] = useState(initialValues?.name ?? "");
   const [dealerName, setDealerName] = useState(initialValues?.business_name ?? initialValues?.dealer_name ?? "");
-  const [leadType, setLeadType] = useState<LeadType | null>(initialValues?.lead_type ?? null);
+  const [leadType] = useState<LeadType>("main_street");
   const [fundingIntent, setFundingIntent] = useState<FundingIntent | "">(initialValues?.funding_intent ?? "");
   const [email, setEmail] = useState(initialValues?.email ?? "");
   const [phone, setPhone] = useState(initialValues?.phone ?? "");
@@ -304,7 +303,7 @@ export default function ProspectQuickAddModal({
       <p className="sub">Classify the business, add the contact, and prepare type-appropriate outreach from one place. Possible duplicates are checked before any email is prepared.</p>
       <section className="prospectQuickStartSection">
         <header><span>1</span><div><b>Business type and prospect details</b><small>Type controls the approved language, products, website, PDFs, and intake route.</small></div></header>
-        <LeadTypePicker value={leadType} onChange={setLeadType} disabled={setupLocked} compact />
+        <p className="fieldMuted">Main Street business · Capture a lead now; start UltraFlex when they are ready.</p>
         <div className="prospectFieldGrid">
           <label><span className="lbl">Contact name</span><input className="field" autoComplete="name" required disabled={setupLocked} value={name} onChange={(event) => setName(event.target.value)} /></label>
           <label><span className="lbl">Business name</span><input className="field" autoComplete="organization" required disabled={setupLocked} value={dealerName} onChange={(event) => setDealerName(event.target.value)} /></label>
