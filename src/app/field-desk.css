@@ -130,6 +130,7 @@
   .top .fieldConsoleMenu { flex-shrink:0; }
   .top .fieldConsoleMenu button { min-height:44px; padding-inline:8px; gap:5px; }
   .top .globalSearch { min-width:44px; margin:0; }
+  .top:has(> .globalSearch.isOpen) > :not(.globalSearch) { visibility:hidden; }
   .globalSearchBox { min-height:44px; border-radius:10px; }
   .globalSearchBox input { font-size:16px; padding:0; }
   .globalSearch:not(.isOpen) .globalSearchClear { display:none; }

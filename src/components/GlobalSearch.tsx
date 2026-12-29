@@ -94,11 +94,15 @@ export default function GlobalSearch({ compact = false }: { compact?: boolean })
   }, [deferredValue]);
 
   useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
+    const closeOutside = (event: Event) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
   }, []);
 
   useEffect(() => {
@@ -165,15 +169,20 @@ export default function GlobalSearch({ compact = false }: { compact?: boolean })
             autoComplete="off"
           />
         </label>
-        {value ? (
+        {value || (compact && open) ? (
           <button
             type="button"
             className="globalSearchClear"
             onClick={() => {
+              if (!value) {
+                setOpen(false);
+                inputRef.current?.blur();
+                return;
+              }
               setValue("");
               inputRef.current?.focus();
             }}
-            aria-label="Clear search"
+            aria-label={value ? "Clear search" : "Close search"}
           >
             <X size={15} />
           </button>

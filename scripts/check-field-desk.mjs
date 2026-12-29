@@ -189,8 +189,18 @@ async function checkConsoleMenu() {
         await search.click();
       }
       await page.getByRole('listbox').waitFor();
-      if(touch)assert((await search.boundingBox()).width>width-100);
+      if (touch) {
+        assert((await page.locator('.globalSearchBox').boundingBox()).width>=width-20);
+        // Leave space for the magnifier, padding, and a 44px close button.
+        assert((await search.boundingBox()).width>width-130);
+        assert.equal(await logo.isVisible(),false);
+        await page.getByRole('button',{name:'Close search'}).tap();
+        await logo.waitFor();
+        await search.tap();
+      }
       await search.fill('Juniper');
+      await page.getByRole('option',{name:/Juniper & Oak Market/}).waitFor();
+      await capture(page,'search-'+width);
       await page.getByRole('option',{name:/Juniper & Oak Market/}).click();
       await page.locator('[data-existing-file]').waitFor();
       await logo.click();
