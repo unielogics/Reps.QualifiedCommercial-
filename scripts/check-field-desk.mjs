@@ -48,9 +48,12 @@ const people=[contact,...['Beatriz Soto','Charles Nguyen','Daniel James','Eva Ha
 let visits=[fixture(id,'Juniper & Oak Market'),fixture('f2222222-2222-4222-8222-222222222222','Northline Workshop',true)];
 const legacy={id:'legacy-file',case_ref:'QC-1042',name:'Existing Business File',address:null,city:'Newark',state:'NJ',status:'active',funding_goal:75000,bank_linked:false,credit_returned:false,verified:false,audit_client_since:null,created_at:'2026-12-01',updated_at:'2026-12-28',archived_at:null,owners:[{name:'Casey Rivera'}],client_requested_amount:65000,application_lifecycle:'active',is_training:false,workflow_ungated:false};
 let failSave=false; let failList=false;
-async function setup(page){page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),path=url.pathname;
+async function setup(page,identity={}){page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),path=url.pathname;
   if(path.startsWith('/api/v1/')){const respond=(json,status=200)=>route.fulfill({status,json});
-    if(path==='/api/v1/auth/me')return respond({id:'rep-synthetic',name:'Taylor Reed',email:'rep@example.com',role:'field_rep',account_types:['field_desk'],dealer_prospect_pipeline_enabled:true});
+    if(path==='/api/v1/auth/me')return respond({id:'rep-synthetic',name:'Taylor Reed',email:'rep@example.com',role:'field_rep',account_types:['field_desk'],dealer_prospect_pipeline_enabled:true,...identity});
+    if(path==='/api/v1/dealer-os/integrations/status')return respond({
+      isoftpull:{configured:true},plaid:{configured:true,environment:'production'},sms:{configured:true},messaging:{configured:true},address:{configured:true}
+    });
     if(path==='/api/v1/dealer-os/field-desk/contacts'){
       if(request.method()==='POST'){const body=request.postDataJSON();assert.equal(body.permission_to_record,true);return respond(contact)}
       return respond({items:people.filter(p=>p.name.toLowerCase().includes((url.searchParams.get('q')||'').toLowerCase()))});
@@ -88,7 +91,57 @@ async function setup(page){page.on('pageerror',e=>errors.push(e.message));await 
 });}
 async function capture(page,name){await page.screenshot({path:resolve(out,`${name}.png`),fullPage:false});screenshots.push(`${name}.png`)}
 async function noOverflow(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'viewport overflow')}
+async function checkConsoleMenu() {
+  const consoles = [
+    {key:'funding', label:'Funding', url:'https://app.example.test/'},
+    {key:'field_desk', label:'Field Desk', url:base},
+    {key:'audit', label:'Audit', url:'https://audit.example.test/'},
+    {key:'capital', label:'Capital Partners', url:'https://capital.example.test/'},
+  ];
+  const switchView = page => page.getByRole('button',{name:'Switch view',exact:true});
+  const single = await browser.newPage();
+  await setup(single, {consoles:[consoles[1]]});
+  await single.goto(base);
+  await single.locator('.workspaceContext').waitFor();
+  assert.equal(await switchView(single).count(),0);
+  await single.close();
+  for (const width of [320,375,390,768,1024,1440]) {
+    const touch = width <= 768;
+    const page = await browser.newPage({viewport:{width,height:844},hasTouch:touch});
+    await setup(page,{role:'super_admin',consoles});
+    await page.goto(base);
+    const trigger = switchView(page);
+    await trigger.waitFor();
+    assert.match(await trigger.innerText(),/Field Desk/);
+    assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+    await page.getByRole('button',{name:'All integrations ready'}).waitFor();
+    await page.getByRole('heading',{name:'Juniper & Oak Market'}).waitFor();
+    await noOverflow(page);
+    assert(await trigger.locator('span').evaluate(el => el.scrollWidth <= el.clientWidth), `Truncated view name at ${width}px`);
+    await capture(page,`consoles-closed-${width}`);
+    if (touch) await trigger.tap();
+    else await trigger.press('Enter');
+    const menu = page.getByRole('menu',{name:'Switch view'});
+    const links = menu.locator('a[role="menuitem"]');
+    await menu.waitFor();
+    assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+    assert.equal(await trigger.getAttribute('aria-controls'),await menu.getAttribute('id'));
+    assert.equal(await menu.locator('[aria-current="page"]').innerText(),'Field Desk');
+    assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.href)),
+      consoles.filter(c=>c.key!=='field_desk').map(c=>c.url));
+    for (const link of await links.all()) {
+      const rect = await link.boundingBox();
+      assert(rect && rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= 844);
+    }
+    await capture(page,`consoles-${width}`);
+    await page.keyboard.press('Escape');
+    await menu.waitFor({state:'hidden'});
+    assert(await trigger.evaluate(el=>el===document.activeElement));
+    await page.close();
+  }
+}
 try{
+  await checkConsoleMenu();
   for(const width of [360,390,430,768,1440]){
     visits=[fixture(id,'Juniper & Oak Market'),fixture('f2222222-2222-4222-8222-222222222222','Northline Workshop',true)];
     const page=await browser.newPage({viewport:{width,height:width===1440?1000:844},deviceScaleFactor:1});await setup(page);
@@ -131,6 +184,6 @@ try{
   await alertPage.close();
   const progressPage=await browser.newPage({viewport:{width:390,height:844}});await setup(progressPage);await progressPage.goto(base+'/applications/field/f2222222-2222-4222-8222-222222222222');await progressPage.getByRole('heading',{name:'Saved application progress'}).waitFor();await noOverflow(progressPage);await capture(progressPage,'progress-390');await progressPage.reload();await progressPage.getByRole('heading',{name:'Saved application progress'}).waitFor();await progressPage.close();
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-  await writeFile(resolve(out,'results.json'),JSON.stringify({status:'passed',screenshots,widths:[360,390,430,768,1440],checks:['default product','explicit EZ Term','back retains input','same-key retry','existing file destination','no contact storage','no viewport overflow','light and Obsidian','no external requests'],note:'Actual source components; synthetic auth/API and local navigation adapter. Does not establish hosted Clerk or real provider operation.'},null,2));
+  await writeFile(resolve(out,'results.json'),JSON.stringify({status:'passed',screenshots,widths:[360,390,430,768,1440],checks:['console menu grants, touch and keyboard','default product','explicit EZ Term','back retains input','same-key retry','existing file destination','no contact storage','no viewport overflow','light and Obsidian','no external requests'],note:'Actual source components; synthetic auth/API and local navigation adapter. Does not establish hosted Clerk or real provider operation.'},null,2));
   console.log(JSON.stringify({status:'passed',screenshots:screenshots.length,writes:writes.length}));
 }finally{await browser.close();server.close()}

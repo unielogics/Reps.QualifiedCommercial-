@@ -320,9 +320,6 @@ a { color: var(--accent); }
 .uploadStatusRow .iconButton { width: 32px; height: 32px; }
 .uploadStatusRow .iconButton svg { width: 15px; height: 15px; }
 .dangerText { color: var(--danger) !important; }
-.consoleSwitch { min-height: 38px; align-items: center; }
-.consoleSwitch a, .consoleSwitch span { min-height: 32px; padding: 0 10px; border-radius: 7px; display: inline-flex; align-items: center; color: var(--muted); text-decoration: none; font-size: 11px; font-weight: 750; }
-.consoleSwitch .on { background: var(--surface); color: var(--accent); box-shadow: var(--sh1); }
 .field { border: 1px solid var(--line); border-radius: 9px; min-height: 44px; padding: 9px 11px; font-size: 13px; font-family: inherit; color: var(--ink); background: var(--surface); outline: none; min-width: 0; width: 100%; }
 .field:focus { border-color: var(--accent-400); }
 .field.grow { flex: 1; min-width: 180px; }
@@ -1263,7 +1260,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
   }
   .topclock span { display: none; }
   .topclock b { font-size: 20px; }
-  .consoleSwitch { display: none; }
   .notificationWrap.mobile { display: inline-flex; }
   .mobileNotificationButton { position: relative; width: 44px; min-width: 44px; padding: 0; }
   .mobileNotificationButton > svg { width: 18px; height: 18px; }
@@ -2575,8 +2571,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
   .workspaceContext span { display: none; }
   .workspaceContext b { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topclock span { display: none; }
-  .consoleSwitch a,
-  .consoleSwitch span { min-height: 38px; padding-inline: 7px; }
   .content--wide { --pad-y: 16px; --pad-x: clamp(14px, 2vw, 26px); }
   .ckhead { top: 60px; }
   .portfolioControls,
@@ -2649,8 +2643,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
     min-width: 44px;
     height: 44px;
   }
-  .consoleSwitch a,
-  .consoleSwitch span { min-height: 44px; }
   .workspaceDockTab,
   .draftDockTab { min-height: 44px; }
   .workspaceDockTab > button:first-child,

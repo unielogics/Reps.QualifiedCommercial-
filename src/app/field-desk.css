@@ -127,7 +127,8 @@
   .workspaceContext { max-width:none; }
   .workspaceContext span { display:none; }
   .workspaceContext b { font-size:15px; }
-  .topclock,.top .consoleSwitcher,.top .uploadStatusWrap { display:none; }
+  .topclock,.top .uploadStatusWrap { display:none; }
+  .top .fieldConsoleMenu { flex-shrink:0; }
   .fieldDayHeading { margin:5px 0 20px; }
   .fieldDayHeading > .btn { display:none; }
   .fieldHero { grid-template-columns:1fr; }
@@ -166,6 +167,16 @@
   .fieldHandoff { padding:24px 20px; }
   .fieldHandoffCard { padding:18px; }
   .fieldFields input,.fieldFields select { scroll-margin-block:95px; }
+}
+/* Reserve the full view name alongside the search, status and action buttons.
+   On small phones the bottom tabs already identify the current section. */
+@media(max-width:440px) {
+  .top:has(.fieldConsoleMenu) { gap:5px; padding-inline:10px; }
+}
+@media(max-width:380px) {
+  .top:has(.fieldConsoleMenu) { gap:4px; padding-inline:8px; flex-wrap:wrap; }
+  .top:has(.fieldConsoleMenu) :is(.workspaceContext,.sp) { display:none; }
+  .top .fieldConsoleMenu { margin-inline-end:auto; }
 }
 @media(max-width:560px) {
   .fieldDayHeading h1 { font-size:25px; max-width:310px; }
