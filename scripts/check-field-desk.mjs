@@ -48,7 +48,7 @@ const people=[contact,...['Beatriz Soto','Charles Nguyen','Daniel James','Eva Ha
 let visits=[fixture(id,'Juniper & Oak Market'),fixture('f2222222-2222-4222-8222-222222222222','Northline Workshop',true)];
 const legacy={id:'legacy-file',case_ref:'QC-1042',name:'Existing Business File',address:null,city:'Newark',state:'NJ',status:'active',funding_goal:75000,bank_linked:false,credit_returned:false,verified:false,audit_client_since:null,created_at:'2026-12-01',updated_at:'2026-12-28',archived_at:null,owners:[{name:'Casey Rivera'}],client_requested_amount:65000,application_lifecycle:'active',is_training:false,workflow_ungated:false};
 let failSave=false; let failList=false;
-async function setup(page,identity={}){page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),path=url.pathname;
+async function setup(page,identity={}){const receipts={sms:'available',email:'available'};page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),path=url.pathname;
   if(path.startsWith('/api/v1/')){const respond=(json,status=200)=>route.fulfill({status,json});
     if(path==='/api/v1/auth/me')return respond({id:'rep-synthetic',name:'Taylor Reed',email:'rep@example.com',role:'field_rep',account_types:['field_desk'],dealer_prospect_pipeline_enabled:true,...identity});
     if(path==='/api/v1/dealer-os/integrations/status')return respond({
@@ -71,11 +71,16 @@ async function setup(page,identity={}){page.on('pageerror',e=>errors.push(e.mess
       if(request.method()==='POST'){
         const body=request.postDataJSON();assert(['sms','email'].includes(body.channel));
         assert.deepEqual(body,{channel:body.channel,applicant_opt_in:true,disclosure_version:version});
+        assert.equal(receipts[body.channel],'available');
+        receipts[body.channel]='accepted';
         return respond({status:'accepted'});
       }
+      if(receipts.email==='accepted'&&receipts.sms==='accepted'){
+        receipts.sms='failed';receipts.email='delivered';
+      }
       return respond({version,channels:[
-        {channel:'sms',status:'available',recipient:'••• 0147',disclosure:'I agree to one text from Qualified Commercial with my application link. Optional. Message and data rates may apply. Reply STOP to opt out or HELP for help.'},
-        {channel:'email',status:'available',recipient:'a•••@example.com',disclosure:'I agree to one email from Qualified Commercial with my application link. Optional. This does not subscribe me to marketing.'}
+        {channel:'sms',status:receipts.sms,recipient:'••• 0147',disclosure:'I agree to one text from Qualified Commercial with my application link. Optional. Message and data rates may apply. Reply STOP to opt out or HELP for help.'},
+        {channel:'email',status:receipts.email,recipient:'a•••@example.com',disclosure:'I agree to one email from Qualified Commercial with my application link. Optional. This does not subscribe me to marketing.'}
       ]});
     }
     if(path.startsWith('/api/v1/dealer-os/field-desk/applications/'))return respond(visits.find(v=>v.id===path.split('/').pop()));
@@ -156,8 +161,18 @@ try{
     assert(await sms.isDisabled() && await email.isDisabled());
     await dialog.getByLabel('SMS opt-in').check();assert(await email.isDisabled());await noOverflow(page);
     await dialog.locator('.bookConsent').evaluate(el=>el.scrollIntoView());await capture(page,'send-'+width);
-    await sms.click();await dialog.getByText('Accepted for delivery.').waitFor();
-    await dialog.getByLabel('Email opt-in').check();await email.click();await dialog.getByText('Accepted for delivery.').nth(1).waitFor();
+    await sms.click();await dialog.locator('.bookChannel[data-tone=pending]').getByText(/Accepted for delivery/).waitFor();
+    await dialog.getByLabel('Email opt-in').check();await email.click();await dialog.locator('.bookChannel[data-tone=success]').getByText('Delivered',{exact:true}).waitFor();
+    await dialog.locator('.bookChannel[data-tone=error]').getByText(/Delivery failed/).waitFor();
+    await dialog.getByText('Share the link manually').waitFor();
+    assert.equal(await sms.count()+await email.count(),0);
+    await dialog.locator('.bookConsent').evaluate(el=>el.scrollIntoView());
+    await noOverflow(page);await capture(page,'delivery-'+width);
+    if(width===390){
+      await page.evaluate(()=>document.documentElement.setAttribute("data-theme","obsidian"));
+      await capture(page,'delivery-dark-390');
+      await page.evaluate(()=>document.documentElement.removeAttribute("data-theme"));
+    }
     assert.equal(writes.at(-1).program_key,'small_business_fast_working_capital');assert.equal('secure_room_pin' in writes.at(-1),false);
     if(width===390)assert.equal(writes.at(-1).request_id,writes.at(-2).request_id,'retry must retain request ID');
     const storage=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));assert(!storage.includes('avery@example')&&!storage.includes('Fixture Coffee'));
