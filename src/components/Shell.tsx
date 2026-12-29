@@ -5,7 +5,7 @@
 // client's full cockpit does not feel a seam. Only the lockup line differs, so
 // it is obvious which surface you are on.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignedIn, UserButton, useAuth, useUser } from "@clerk/nextjs";
@@ -21,6 +21,7 @@ import AcknowledgmentGate from "./AcknowledgmentGate";
 import ConsoleSwitcher from "./ConsoleSwitcher";
 import ApplicationWorkspaceDock from "./ApplicationWorkspaceDock";
 import SystemStatusMenu from "./SystemStatusMenu";
+import FieldNotifications from "./FieldNotifications";
 import { UploadStatusMenu } from "./UploadManager";
 
 // Only the fallback for the no-access notice on an older backend that does not
@@ -43,17 +44,14 @@ const ICON_PATHS: Record<IconName, string> = {
   settings: "M12 15.5A3.5 3.5 0 1012 8a3.5 3.5 0 000 7.5zM19.4 15a1.7 1.7 0 00.34 1.88l.06.06-2.1 3.64-.09-.03a1.7 1.7 0 00-1.8.36 1.7 1.7 0 01-2.81-1.1 1.7 1.7 0 00-1.66-1.06h-.08a1.7 1.7 0 00-1.66 1.06 1.7 1.7 0 01-2.81 1.1 1.7 1.7 0 00-1.8-.36l-.09.03-2.1-3.64.06-.06A1.7 1.7 0 003.6 15a1.7 1.7 0 01-1.15-2.77 1.7 1.7 0 000-1.96A1.7 1.7 0 013.6 7.5a1.7 1.7 0 00-.34-1.88l-.06-.06 2.1-3.64.09.03a1.7 1.7 0 001.8-.36A1.7 1.7 0 0110 2.7a1.7 1.7 0 001.66 1.05h.08A1.7 1.7 0 0013.4 2.7a1.7 1.7 0 012.81-1.1 1.7 1.7 0 001.8.36l.09-.03 2.1 3.64-.06.06A1.7 1.7 0 0020.4 7.5a1.7 1.7 0 011.15 2.77 1.7 1.7 0 000 1.96A1.7 1.7 0 0120.4 15z",
 };
 
-type NotificationRow = {
-  id: string;
-  title: string;
-  body: string;
-  deep_link: string | null;
-  read_at: string | null;
-  created_at: string;
-  meta?: { send_after?: string | null; status?: string | null } | null;
-};
-
-type NotificationList = { unread_count: number; items: NotificationRow[] };
+// Align with the mobile header and bottom navigation in globals.css.
+const mobileHeader = "(max-width: 900px)";
+const isDesktop = () => !window.matchMedia(mobileHeader).matches;
+function watchHeader(onChange: () => void) {
+  const media = window.matchMedia(mobileHeader);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
 
 function Icon({ name }: { name: IconName }) {
   return (
@@ -73,7 +71,7 @@ function Icon({ name }: { name: IconName }) {
 
 function Brand() {
   return (
-    <Link href="/" className="brand" aria-label="Go to Portfolio home">
+    <Link href="/" className="brand" aria-label="Go to My day">
       {/* eslint-disable-next-line @next/next/no-img-element -- static brand asset */}
       <img
         src="/qc-icon.svg"
@@ -121,12 +119,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const isProductFocus = pathname.startsWith("/products/");
   const [rail, setRail] = useState(true);
   const [now, setNow] = useState<Date | null>(null);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [clearingNotifications, setClearingNotifications] = useState(false);
+  const desktop = useSyncExternalStore(watchHeader, isDesktop, () => false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const { name, email, isRep, isTeam, isSuperAdmin, isResolving, needsPhone, consoles, canEnter, needsAcknowledgment } = useMe();
-  const { getToken, userId } = useAuth();
+  const { getToken } = useAuth();
   const { user } = useUser();
   useCommunicationEvents((isRep || isTeam) && !isProductFocus && !isResolving);
 
@@ -145,44 +142,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
     refetchOnWindowFocus: true,
   });
   const unreadTotal = unread.data?.total ?? 0;
-  const notifications = useQuery({
-    queryKey: ["field-notifications",userId],
-    refetchInterval: 45_000,
-    queryFn: async () => api<NotificationList>("/notifications?status=unread&limit=50", {
-      authToken: (await getToken()) ?? undefined,
-    }),
-    enabled: (isRep || isTeam) && !isProductFocus,
-    staleTime: 30_000,
-    refetchOnWindowFocus: true,
-  });
-
-  const openNotification = async (row: NotificationRow) => {
-    await api(`/notifications/${row.id}/read`, {
-      method: "POST",
-      authToken: (await getToken()) ?? undefined,
-    });
-    setNotificationsOpen(false);
-    await notifications.refetch();
-    if (row.deep_link) {
-      const deepLink = row.deep_link === "/contacts" || row.deep_link.startsWith("/contacts/")
-        ? row.deep_link.replace(/^\/contacts/, "/marketing")
-        : row.deep_link;
-      window.location.assign(deepLink);
-    }
-  };
-
-  const clearNotifications = async () => {
-    setClearingNotifications(true);
-    try {
-      await api("/notifications/read-all", {
-        method: "POST",
-        authToken: (await getToken()) ?? undefined,
-      });
-      await notifications.refetch();
-    } finally {
-      setClearingNotifications(false);
-    }
-  };
 
   useEffect(() => {
     try {
@@ -201,26 +160,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!notificationsOpen) return;
-    const closeOutside = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Element && !target.closest(".notificationWrap")) {
-        setNotificationsOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNotificationsOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [notificationsOpen]);
-
-  useEffect(() => { setNotificationsOpen(false); setMoreOpen(false); }, [pathname]);
+  useEffect(() => { setMoreOpen(false); }, [pathname]);
 
   const toggleRail = () =>
     setRail((r) => {
@@ -303,6 +243,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
 
   const nav = DESKTOP_NAV;
+  const showNotifications = (isRep || isTeam) && !isProductFocus;
   const isActiveNavItem = (href: string) =>
     href === "/"
       ? pathname === "/"
@@ -311,55 +252,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const activeSection = pathname.startsWith("/applications/")
     ? "Application workspace"
     : nav.find((item) => isActiveNavItem(item.href))?.label ?? "Field Desk";
-  const notificationCount = notifications.data?.unread_count ?? 0;
   const profileInitials = (name || email || "QC")
     .split(/\s+|@/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
-  const notificationControl = (placement: "sidebar" | "mobile") => (
-    <div className={`popwrap notificationWrap ${placement}`}>
-      <button
-        type="button"
-        className={placement === "sidebar" ? "sidebarNotificationButton" : "btn sm mobileNotificationButton"}
-        aria-label={`${notificationCount} unread notifications`}
-        aria-expanded={notificationsOpen}
-        onClick={() => {
-          setNotificationsOpen((value) => !value);
-          if (!notificationsOpen) void notifications.refetch();
-        }}
-      >
-        <Icon name="bell" />
-        {placement === "sidebar" && <span className="sidebarUtilityLabel">Notifications</span>}
-        {notificationCount > 0 && <span className="navbadge">{notificationCount > 99 ? "99+" : notificationCount}</span>}
-      </button>
-      {notificationsOpen && (
-        <div className={`popmenu notificationMenu ${placement === "sidebar" ? "sidebarNotificationMenu" : ""}`}>
-          <div className="notificationMenuHead">
-            <div><b>Notifications</b><small>Unread messages and file activity</small></div>
-            <button
-              type="button"
-              onClick={() => void clearNotifications()}
-              disabled={clearingNotifications || notificationCount === 0}
-            >
-              {clearingNotifications ? "Clearing..." : "Clear notifications"}
-            </button>
-          </div>
-          {(notifications.data?.items ?? []).map((row) => (
-            <button key={row.id} type="button" className="mi notificationItem" onClick={() => void openNotification(row)}>
-              <b>{row.title}</b>
-              <small>{row.body}</small>
-              {row.meta?.status === "pending_review" && row.meta.send_after && <span className="notificationCountdown">Auto-sends in {Math.max(0, Math.ceil((new Date(row.meta.send_after).getTime() - (now?.getTime() ?? Date.now())) / 1000))}s</span>}
-            </button>
-          ))}
-          {!notifications.isLoading && (notifications.data?.items.length ?? 0) === 0 && (
-            <div className="notificationEmpty">You are caught up.</div>
-          )}
-        </div>
-      )}
-    </div>
-  );
 
   return (
     <div className={rail ? "app rail" : "app"}>
@@ -401,7 +299,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="sideUtilities">
-          {notificationControl("sidebar")}
+          {desktop && showNotifications && <FieldNotifications placement="sidebar" icon={<Icon name="bell" />} />}
         </div>
 
         <div className="foot">
@@ -430,12 +328,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <div style={{ minWidth: 0 }}>
         <div className="top">
-          <div className="workspaceContext">
-            <span>{isTeam && !isRep ? "Field Desk · team view" : "Field Desk"}</span>
-            <b>{activeSection}</b>
-          </div>
-          <div className="sp" />
-          <GlobalSearch />
+          {desktop ? (
+            <div className="workspaceContext">
+              <span>{isTeam && !isRep ? "Field Desk · team view" : "Field Desk"}</span>
+              <b>{activeSection}</b>
+            </div>
+          ) : <Brand />}
+          <GlobalSearch compact={!desktop} />
           {now && (
             <Link href="/calendar" className="topclock" aria-label="Open calendar">
               <span>{formatTopDate(now)}</span>
@@ -443,9 +342,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           )}
           <ConsoleSwitcher consoles={consoles} current="field_desk" />
-          {isSuperAdmin && <SystemStatusMenu />}
+          {desktop && isSuperAdmin && <SystemStatusMenu />}
           <UploadStatusMenu />
-          {notificationControl("mobile")}
+          {!desktop && showNotifications && <FieldNotifications placement="mobile" icon={<Icon name="bell" />} />}
           {pathname!=="/phonebook" && <ActionHub />}
         </div>
         <nav className="mobileTabs" aria-label="Field Desk sections">

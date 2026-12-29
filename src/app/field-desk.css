@@ -123,12 +123,24 @@
   .mobileTabs a[href="/new"] { color:var(--petrol); font-weight:700; }
   .mobileTabs a[href="/new"] svg { background:var(--petrol); color:var(--surface); padding:4px; border-radius:9px; width:29px; height:29px; margin-top:-5px; }
   .content { padding-bottom:calc(108px + env(safe-area-inset-bottom)); }
-  .top { gap:8px; padding:8px 16px; background:var(--surface); }
-  .workspaceContext { max-width:none; }
-  .workspaceContext span { display:none; }
-  .workspaceContext b { font-size:15px; }
-  .topclock,.top .uploadStatusWrap { display:none; }
+  .top { gap:8px; padding:8px 12px; background:var(--surface); }
+  .app .top > .brand { flex:0 0 44px; height:44px; padding:0; justify-content:center; }
+  .top > .brand .mark { width:34px; height:34px; }
+  .top > .brand div,.topclock { display:none; }
   .top .fieldConsoleMenu { flex-shrink:0; }
+  .top .fieldConsoleMenu button { min-height:44px; padding-inline:8px; gap:5px; }
+  .top .globalSearch { min-width:44px; margin:0; }
+  .top:has(> .globalSearch.isOpen) > :not(.globalSearch) { visibility:hidden; }
+  .globalSearchBox { min-height:44px; border-radius:10px; }
+  .globalSearchBox input { font-size:16px; padding:0; }
+  .globalSearch:not(.isOpen) .globalSearchClear { display:none; }
+  .globalSearch.isOpen .globalSearchBox,.globalSearch.isOpen .globalSearchResults {
+    position:fixed; left:10px; right:10px; min-width:0; z-index:90; box-shadow:var(--sh2);
+  }
+  .globalSearch.isOpen .globalSearchBox { top:8px; }
+  .globalSearch.isOpen .globalSearchResults { top:58px; max-height:calc(100dvh - 140px); }
+  .globalSearchClear { width:44px; height:44px; }
+  .globalSearchBox:focus-within { box-shadow:0 0 0 2px var(--accent-100); }
   .fieldDayHeading { margin:5px 0 20px; }
   .fieldDayHeading > .btn { display:none; }
   .fieldHero { grid-template-columns:1fr; }
@@ -168,15 +180,16 @@
   .fieldHandoffCard { padding:18px; }
   .fieldFields input,.fieldFields select { scroll-margin-block:95px; }
 }
-/* Reserve the full view name alongside the search, status and action buttons.
-   On small phones the bottom tabs already identify the current section. */
-@media(max-width:440px) {
-  .top:has(.fieldConsoleMenu) { gap:5px; padding-inline:10px; }
+@media(max-width:430px) {
+  .top { gap:5px; padding-inline:8px; }
+  .globalSearchBox { gap:6px; padding-inline:9px; }
+  .globalSearchBox input::placeholder { font-size:14px; }
 }
-@media(max-width:380px) {
-  .top:has(.fieldConsoleMenu) { gap:4px; padding-inline:8px; flex-wrap:wrap; }
-  .top:has(.fieldConsoleMenu) :is(.workspaceContext,.sp) { display:none; }
-  .top .fieldConsoleMenu { margin-inline-end:auto; }
+@media(max-width:359px) {
+  .top { gap:3px; padding-inline:4px; }
+  .top .fieldConsoleMenu button { font-size:12px; gap:3px; padding-inline:5px; }
+  .globalSearch:not(.isOpen) .globalSearchBox { gap:3px; padding-inline:4px; }
+  .globalSearchBox input::placeholder { font-size:12px; }
 }
 @media(max-width:560px) {
   .fieldDayHeading h1 { font-size:25px; max-width:310px; }
