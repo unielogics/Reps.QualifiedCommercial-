@@ -1,71 +1,54 @@
-# Field Desk: applicant-owned UltraFlex handoff
+# Field Desk on a phone
 
-New applications start with UltraFlex ($50K–$250K, 24 months). The representative records an agreed contact and funding goal, saves a visit in the existing prospect pipeline, and copies an applicant link. The applicant uses the published protected application, verifies contact details and explicitly chooses whether to share progress. No message is sent by this flow.
+## Before and after
 
-## Before / after
+| Before | Now |
+| --- | --- |
+| A visit starts from the application drawer or prospect page | Contacts → + → name, mobile, business, city, optional email and permission. Saving an application directly also creates a contact. |
+| Finding a person requires a prospect or file search | Search Contacts, open their profile, review added date, local time, city, existing files and applications, then choose New application. |
+| Leads and portfolio compete for space | Files opens existing files. Search or expand Filters. Switch to Field applications for purpose, visit, follow-up, sharing and submission progress. Existing file IDs and the application detail routes remain unchanged. |
+| My day emphasizes recent visits | Pick a local calendar day to see shared submissions, their status and the amounts recorded in Field Desk. These figures are requests, never approvals. |
+| Copy a field link | Copy or send the application link with an independent optional one-time SMS or email opt-in. Let the applicant make the choice in person. |
+| EZ Term follow-up handled separately | After verified email, sharing and SMS permission, the applicant can request one room text and set their PIN privately. Open the notification, review the request and choose Text secure room link. |
+
+## Application and file flow
 
 ```mermaid
-flowchart LR
-  subgraph Before
-    A[Portfolio / New / action hub] --> B[Business-type chooser]
-    B --> C[Long representative intake and room PIN]
-    C --> D[DealerBusiness file]
-    E[Appointment outcome] --> F[Create AI intake]
-    F --> G[Separate room delivery]
-  end
-  subgraph After
-    H[My day / Apply / New / prospect / appointment] --> I[UltraFlex contact + recording permission]
-    I --> J[Amount + goal + language]
-    I -. Explicit secondary action .-> K[EZ Term full-review path]
-    J --> L[Existing prospect + saved handoff reference]
-    K --> L
-    L --> M[Copy applicant-owned application link]
-    M --> N[Published protected UltraFlex or EZ Term application]
-    N --> O[Applicant verification + separate progress-sharing consent]
-    O --> P[Same canonical intake + existing pipeline conversion]
-    P --> Q[Scoped saved milestones / staff review / existing concierge]
-    R[Existing files] --> S[Unchanged application detail routes and permissions]
-  end
+flowchart TD
+    A[Contacts / Apply / appointment / prospect] --> B[UltraFlex by default]
+    B -. Full application .-> C[EZ Term]
+    C --> D[Existing contact and prospect or new contact]
+    B --> D
+    D --> E[Goal, amount, language and optional attribution]
+    E --> F[Copy link or send by chosen channel]
+    F --> G[Applicant verifies and chooses whether to share]
+    G --> H[Existing protected application and canonical Funding file]
+    H --> I[Staff sees original acquisition alongside rep assist]
+    H --> J[Shared milestones in My day, Files and notifications]
+    H --> K[EZ Term requested room SMS]
+    K --> L[Applicant PIN, bank statements or Plaid, typed ID photo]
 ```
 
-## Scope and boundaries
+- UltraFlex starts at $50K–$250K over 24 months. Both client and helper can work through the business and loan fields on the applicant's device. Applicants and owners complete verification, private uploads, PINs, authorizations and signing.
+- EZ Term is the published full-review path. Staff handle additional package requirements. The upload room remains on the same intake, profile and bucket.
+- A field reference grants no access to answers. Resume requires verification. UltraFlex requires verified email and mobile to share progress. EZ Term requires its verified saved draft. Saving a contact, preparing a link or sharing progress grants no marketing consent.
+- Check SMS and email independently. Each send uses the saved destination. Accepted means submitted to the delivery service. If a send is unconfirmed, check the message log before any follow-up. Automatic retries are disabled for uncertain delivery.
+- Field application updates are in-app only. Receipt by Quidity requires a live submission reference. Approval and document delivery are separate outcomes. The existing lender submission controls remain in force.
 
-- Existing Next Field Desk, roles, prospect/company/contact records and appointment CRM are reused. New visits are not duplicate underwriting files.
-- Every new drawer uses the UltraFlex program key; the API independently defaults to the same key. Auto dealer and real estate are absent from new capture. Their existing files, routes and QC support remain.
-- EZ Term is the actual other published product (`small_business_ez_term`, `/small-business-loans/ez-term-loan`). Its four-step request starts the full review; staff coordinate the full document package afterward. This change does not invent a standalone full-document signing flow.
-- The new application link contains only an opaque field reference. It is not a credential or a private resume token. Returning applicants use the existing authenticated resume flow. There is no QR payload or browser storage of applicant inputs.
-- UltraFlex uses the staged application even if a legacy local draft exists; failure to load configuration displays Retry instead of falling back to local financial-data storage.
-- Both UltraFlex contact channels must be verified before the applicant can consent to link. EZ Term requires its verified saved-draft session when sharing progress. Neither recording permission nor progress sharing changes SMS/marketing/concierge preferences.
-- Original source/ad metadata remains intact. Field rep, campaign and referral provenance is additive first-party metadata, excluded from AI/lender handoff snapshots.
-- Only allowlisted saved milestones reach the rep view. Applicant identity, bank records, documents and authorization remain in existing protected flows. No underwriting criteria or provider integration changes.
-- Existing contracts/signatures and verification integrations remain in their current file/application engines. New 24-month contract execution with a real provider was not exercised.
-
-## Screens
-
-Synthetic people and businesses only. These are actual source components rendered with local auth/API/navigation fixtures; they do not demonstrate hosted Clerk or provider operation.
+## Synthetic previews
 
 | Surface | Preview |
 | --- | --- |
-| 360px My day | [Phone](screenshots/home-360.png) |
-| 390px My day | [Phone](screenshots/home-390.png) |
-| 430px My day | [Phone](screenshots/home-430.png) |
-| Contact / amount | [Contact](screenshots/contact-390.png), [Amount](screenshots/amount-390.png) |
-| Handoff / progress | [Handoff](screenshots/handoff-390.png), [Progress](screenshots/progress-390.png) |
-| Secondary full review | [EZ Term](screenshots/ez-term-390.png) |
-| Obsidian / reduced viewport | [Obsidian](screenshots/obsidian-390.png), [Keyboard-sized viewport](screenshots/keyboard-390.png) |
-| Tablet / desktop | [768px](screenshots/home-768.png), [1440px](screenshots/home-1440.png) |
+| My day | [360](screenshots/home-360.png) · [390](screenshots/home-390.png) · [430](screenshots/home-430.png) |
+| Phonebook | [Contacts](screenshots/contacts-390.png) · [Add](screenshots/add-390.png) · [Details](screenshots/person-390.png) |
+| Files | [360](screenshots/files-360.png) · [390](screenshots/files-390.png) · [430](screenshots/files-430.png) · [Field applications](screenshots/applications-390.png) |
+| Handoff | [Contact](screenshots/contact-390.png) · [Amount](screenshots/amount-390.png) · [SMS and email](screenshots/send-390.png) · [Status](screenshots/progress-390.png) |
+| EZ Term | [Application](screenshots/ez-term-390.png) · [Secure room](screenshots/room-390.png) |
+| Appearance | [Obsidian](screenshots/obsidian-390.png) · [Reduced viewport](screenshots/keyboard-390.png) |
+| Larger screens | [Tablet](screenshots/home-768.png) · [Desktop](screenshots/home-1440.png) · [Files](screenshots/files-1440.png) |
 
-## Validation
+## Review and release
 
-`pnpm typecheck`, `pnpm build`, and `node scripts/check-field-desk.mjs` are the review checks. The browser script produces 27 screenshots and exercises default product, explicit EZ Term, contact retention on Back, same-request retry after a simulated network failure, saved visit reload, existing-file destination, light/Obsidian and viewport overflow. It blocks all external requests and checks that contact details never enter local/session storage.
+Run `pnpm typecheck`, `pnpm build` and `node scripts/check-field-desk.mjs`. The browser fixture uses the real components with synthetic authentication, API and navigation. The reduced-height test simulates keyboard space. CI saves the screenshots. The legacy destination test checks the existing route.
 
-The legacy application destination is asserted; this harness does not exercise every legacy detail tab. Keyboard coverage uses focus and a reduced viewport, not a physical iOS/Android keyboard. Touch targets and safe-area CSS are implemented, but physical device, screen-reader and hosted authentication checks remain required before release. There is no separate lint script in this repository; Next's configured build checks and TypeScript run in CI.
-
-## Coordinated release, only after review
-
-1. Review backend migration `0346_field_desk_handoffs` and permission/verification tests. Deploy the additive migration and API first. Keep existing per-user pipeline grants and global feature switches unchanged.
-2. Publish the public website change so field references enter the protected application and consent linking is available.
-3. Publish Field Desk. Verify a controlled synthetic representative and applicant through the hosted entry points, resume, both program paths and scoped staff progress before enabling broader use.
-4. If rollback is needed, revert Field Desk first, then the website. Retain the additive table and existing handoff audit records. Do not drop a populated table as routine rollback.
-
-No deployment, production borrower modification, provider delivery, new integration or automated outreach is part of this PR. Repository branches are isolated from the current reporting and concierge work. Shared backend registration/progress files must be checked again against main before merge.
+After review, release API → Funding dashboard → QCWeb → Reps. No new migration or provider changes. Keep existing access controls, concierge and reporting configuration. Verify the deployed builds and signed-out boundaries. With separately authorized test identities, check hosted Clerk, real phone keyboard and camera, controlled delivery and provider behavior. Roll back in reverse order, retaining the existing access and message history.

@@ -27,11 +27,12 @@ import { UploadStatusMenu } from "./UploadManager";
 // list consoles; everything else takes its console URLs from /auth/me.
 const FUNDING_URL = process.env.NEXT_PUBLIC_FUNDING_URL ?? "https://app.qualifiedcommercial.com";
 
-type IconName = "home" | "plus" | "chart" | "chat" | "calendar" | "contacts" | "products" | "bell" | "settings";
+type IconName = "files" | "home" | "plus" | "chart" | "chat" | "calendar" | "contacts" | "products" | "bell" | "settings";
 
 // Same stroke-path idiom the audit app uses, so icons match weight for weight.
 const ICON_PATHS: Record<IconName, string> = {
   home: "M3 11l9-8 9 8M5 10v9h5v-5h4v5h5v-9",
+  files: "M3 6a2 2 0 012-2h4l3 3h7a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z",
   plus: "M12 5v14M5 12h14",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   chat: "M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z",
@@ -105,6 +106,8 @@ function formatTopTime(value: Date) {
 
 const REP_NAV: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/", label: "My day", icon: "home" },
+  { href: "/files", label: "Files", icon: "files" },
+  { href: "/phonebook", label: "Contacts", icon: "contacts" },
   { href: "/marketing", label: "Marketing", icon: "contacts" },
   { href: "/products", label: "Products", icon: "products" },
   { href: "/inbox", label: "Inbox", icon: "chat" },
@@ -123,7 +126,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const { name, email, isRep, isTeam, isSuperAdmin, isResolving, needsPhone, consoles, canEnter, needsAcknowledgment } = useMe();
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const { user } = useUser();
   useCommunicationEvents((isRep || isTeam) && !isProductFocus && !isResolving);
 
@@ -138,11 +141,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
       }),
     enabled: (isRep || isTeam) && !isProductFocus,
     staleTime: 30_000,
+    refetchInterval: 45_000,
     refetchOnWindowFocus: true,
   });
   const unreadTotal = unread.data?.total ?? 0;
   const notifications = useQuery({
-    queryKey: ["field-notifications"],
+    queryKey: ["field-notifications",userId],
+    refetchInterval: 45_000,
     queryFn: async () => api<NotificationList>("/notifications?status=unread&limit=50", {
       authToken: (await getToken()) ?? undefined,
     }),
@@ -300,7 +305,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const nav = DESKTOP_NAV;
   const isActiveNavItem = (href: string) =>
     href === "/"
-      ? pathname === "/" || pathname.startsWith("/applications/")
+      ? pathname === "/"
+      : href === "/files" ? pathname === "/files" || pathname.startsWith("/applications/")
       : pathname.startsWith(href);
   const activeSection = pathname.startsWith("/applications/")
     ? "Application workspace"
@@ -381,7 +387,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
-                {item.href === "/" && unreadTotal > 0 && (
+                {item.href === "/files" && unreadTotal > 0 && (
                   <span
                     className="navbadge"
                     title={`${unreadTotal} unread message${unreadTotal === 1 ? "" : "s"}`}
@@ -440,10 +446,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {isSuperAdmin && <SystemStatusMenu />}
           <UploadStatusMenu />
           {notificationControl("mobile")}
-          <ActionHub />
+          {pathname!=="/phonebook" && <ActionHub />}
         </div>
         <nav className="mobileTabs" aria-label="Field Desk sections">
-          {[{href:"/",label:"My day",icon:"home" as IconName},{href:"/marketing",label:"Leads",icon:"contacts" as IconName},{href:"/new",label:"Apply",icon:"plus" as IconName},{href:"/calendar",label:"Schedule",icon:"calendar" as IconName}].map((item) => {
+          {[{href:"/",label:"My day",icon:"home" as IconName},{href:"/files",label:"Files",icon:"files" as IconName},{href:"/new",label:"Apply",icon:"plus" as IconName},{href:"/phonebook",label:"Contacts",icon:"contacts" as IconName}].map((item) => {
             const on = isActiveNavItem(item.href);
             return (
               <Link
@@ -454,7 +460,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
-                {item.href === "/" && unreadTotal > 0 && (
+                {item.href === "/files" && unreadTotal > 0 && (
                   <span
                     className="navbadge"
                     title={`${unreadTotal} unread message${unreadTotal === 1 ? "" : "s"}`}
@@ -467,7 +473,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
           <button type="button" className={moreOpen ? "on" : ""} aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}><Icon name="settings" /><span>More</span></button>
         </nav>
-        {moreOpen && <nav className="fieldMoreMenu" aria-label="More Field Desk sections">{DESKTOP_NAV.filter(item => !["/", "/marketing", "/calendar"].includes(item.href)).map(item => <Link key={item.href} href={item.href}><Icon name={item.icon} />{item.label}</Link>)}<button type="button" onClick={() => { const next = !dark; setDark(next); document.documentElement.dataset.theme = next ? "obsidian" : "light"; try { localStorage.setItem("qc-field-theme", next ? "obsidian" : "light"); } catch { /* Appearance remains available in memory. */ } }}>{dark ? "Light appearance" : "Obsidian appearance"}</button></nav>}
+        {moreOpen && <nav className="fieldMoreMenu" aria-label="More Field Desk sections">{DESKTOP_NAV.filter(item => !["/", "/files", "/phonebook"].includes(item.href)).map(item => <Link key={item.href} href={item.href}><Icon name={item.icon} />{item.label}</Link>)}<button type="button" onClick={() => { const next = !dark; setDark(next); document.documentElement.dataset.theme = next ? "obsidian" : "light"; try { localStorage.setItem("qc-field-theme", next ? "obsidian" : "light"); } catch { /* Appearance remains available in memory. */ } }}>{dark ? "Light appearance" : "Obsidian appearance"}</button></nav>}
         <div className="content content--wide">
           {/* Above the page, not inside it: the prompt has to be visible
               wherever you land, not only on one screen you might not open. */}

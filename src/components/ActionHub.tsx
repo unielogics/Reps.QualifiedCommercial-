@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import ApplicationWizardDrawer from "./ApplicationWizardDrawer";
 import BookingDrawer from "./BookingDrawer";
@@ -38,6 +39,7 @@ export default function ActionHub() {
         </button>
         {open && (
           <div className="popmenu">
+            <Link href="/phonebook?add=1" className="mi" onClick={() => setOpen(false)}>New contact<small>Save a person and business.</small></Link>
             <button type="button" className="mi" onClick={() => { setOpen(false); setApplicationMinimized(false); setDrawer("application"); }}>
               Start UltraFlex application
               <small>Capture a visit and prepare the applicant handoff.</small>
