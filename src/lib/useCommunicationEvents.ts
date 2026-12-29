@@ -140,7 +140,7 @@ export function useCommunicationEvents(enabled: boolean): StreamStatus {
     const check = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const state = await api<SyncState>("/communications/sync-state", {
+        const state = await api<SyncState>("/communications/sync-state?scope=field_desk", {
           authToken: (await getToken()) ?? undefined,
         });
         if (cancelled) return;

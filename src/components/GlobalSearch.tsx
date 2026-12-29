@@ -63,8 +63,8 @@ function resultTime(item: GlobalSearchItem): string | null {
   });
 }
 
-export default function GlobalSearch() {
-  const { getToken } = useAuth();
+export default function GlobalSearch({ compact = false }: { compact?: boolean }) {
+  const { getToken, userId } = useAuth();
   const router = useRouter();
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -75,7 +75,7 @@ export default function GlobalSearch() {
   const deferredValue = useDeferredValue(value.trim());
 
   const search = useQuery({
-    queryKey: ["field-desk-global-search", deferredValue],
+    queryKey: ["field-desk-global-search", userId, deferredValue],
     queryFn: async () =>
       api<GlobalSearchResponse>(`/dealer-os/global-search?q=${encodeURIComponent(deferredValue)}&limit=24`, {
         authToken: (await getToken()) ?? undefined,
@@ -114,11 +114,6 @@ export default function GlobalSearch() {
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
 
-  const openSearch = () => {
-    setOpen(true);
-    window.setTimeout(() => inputRef.current?.focus(), 0);
-  };
-
   const choose = (item: GlobalSearchItem) => {
     setOpen(false);
     setValue("");
@@ -152,25 +147,24 @@ export default function GlobalSearch() {
 
   return (
     <div ref={rootRef} className={`globalSearch${open ? " isOpen" : ""}`}>
-      <button type="button" className="globalSearchMobileButton" onClick={openSearch} aria-label="Search Field Desk">
-        <Search size={19} />
-      </button>
       <div className="globalSearchBox">
-        {search.isFetching ? <LoaderCircle className="globalSearchSpinner" size={17} /> : <Search size={17} />}
-        <input
-          ref={inputRef}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          onFocus={() => setOpen(true)}
-          onKeyDown={onKeyDown}
-          placeholder="Search names, emails, addresses, businesses..."
-          aria-label="Search all Field Desk records"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={listboxId}
-          aria-activedescendant={groupedItems[activeIndex] ? `${listboxId}-${groupedItems[activeIndex].kind}-${groupedItems[activeIndex].id}` : undefined}
-          autoComplete="off"
-        />
+        <label className="globalSearchLabel">
+          {search.isFetching ? <LoaderCircle className="globalSearchSpinner" size={17} /> : <Search size={17} />}
+          <input
+            ref={inputRef}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            onFocus={() => setOpen(true)}
+            onKeyDown={onKeyDown}
+            placeholder={compact ? "Search" : "Search files, contacts, messages and bookings"}
+            aria-label="Search all Field Desk records"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-activedescendant={groupedItems[activeIndex] ? `${listboxId}-${groupedItems[activeIndex].kind}-${groupedItems[activeIndex].id}` : undefined}
+            autoComplete="off"
+          />
+        </label>
         {value ? (
           <button
             type="button"
@@ -184,7 +178,7 @@ export default function GlobalSearch() {
             <X size={15} />
           </button>
         ) : (
-          <span className="globalSearchShortcut">Ctrl K</span>
+          !compact && <span className="globalSearchShortcut">Ctrl K</span>
         )}
       </div>
 

@@ -100,15 +100,15 @@ a { color: var(--accent); }
 .topclock span { color: var(--muted); font-size: 13px; font-weight: 650; }
 .topclock b { font-family: var(--fh); font-size: 24px; line-height: 1; letter-spacing: 0; font-weight: 680; }
 .topclock:hover b, .topclock:hover span { color: var(--accent); }
-.globalSearch { position: relative; width: min(34vw, 460px); min-width: 250px; flex: 0 1 460px; }
+.globalSearch { position: relative; min-width: 220px; flex: 1; max-width: 720px; margin-inline: auto; }
 .globalSearchBox { min-height: 42px; display: flex; align-items: center; gap: 9px; padding: 0 10px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); transition: border-color 140ms ease, box-shadow 140ms ease; }
 .globalSearchBox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-100); color: var(--accent); }
 .globalSearchBox input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; letter-spacing: 0; }
 .globalSearchBox input::placeholder { color: var(--muted); opacity: 1; }
+.globalSearchLabel { display: flex; gap: inherit; min-width: 0; flex: 1; align-items: center; align-self: stretch; cursor: text; }
 .globalSearchShortcut { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 5px; background: var(--sunken2); color: var(--muted); padding: 3px 6px; font-size: 9px; font-weight: 800; line-height: 1; }
-.globalSearchClear, .globalSearchMobileButton { width: 30px; height: 30px; display: inline-grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
-.globalSearchClear:hover, .globalSearchMobileButton:hover { background: var(--sunken); color: var(--ink); }
-.globalSearchMobileButton { display: none; width: 42px; height: 42px; border: 1px solid var(--line); background: var(--surface); }
+.globalSearchClear { width: 30px; height: 30px; display: inline-grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.globalSearchClear:hover { background: var(--sunken); color: var(--ink); }
 .globalSearchSpinner { animation: globalSearchSpin 800ms linear infinite; }
 @keyframes globalSearchSpin { to { transform: rotate(360deg); } }
 .globalSearchResults { position: absolute; top: calc(100% + 8px); left: 0; right: 0; min-width: min(520px, calc(100vw - 32px)); max-height: min(620px, calc(100vh - 88px)); overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18); padding: 6px; z-index: 90; }
@@ -260,18 +260,40 @@ a { color: var(--accent); }
 .popmenu .mi small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; margin-top: 1px; white-space: normal; }
 .caseActionMenu .mi { display: flex; align-items: center; gap: 9px; text-decoration: none; }
 .notificationWrap.mobile { display: none; }
-.notificationMenu { width: min(380px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 90px)); overflow-y: auto; }
-.sidebarNotificationMenu { top: auto; right: auto; bottom: 0; left: calc(100% + 8px); }
-.notificationMenuHead { min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 7px 8px 9px; border-bottom: 1px solid var(--line); }
-.notificationMenuHead > div { min-width: 0; flex: 1; display: grid; gap: 1px; }
-.notificationMenuHead b { font-size: 13px; }
-.notificationMenuHead small { color: var(--muted); font-size: 10.5px; }
-.notificationMenuHead > button { min-height: 36px; border: 0; border-radius: 7px; background: var(--accent-100); color: var(--accent); padding: 0 10px; font: inherit; font-size: 10.5px; font-weight: 750; cursor: pointer; white-space: nowrap; }
-.notificationMenuHead > button:hover { background: var(--accent-200); }
-.notificationMenuHead > button:disabled { opacity: .5; cursor: default; }
-.notificationItem { border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; white-space: normal !important; }
-.notificationItem:last-of-type { border-bottom: 0 !important; }
-.notificationEmpty { min-height: 84px; display: grid; place-items: center; padding: 18px; color: var(--muted); font-size: 12px; text-align: center; }
+.side:has(.notificationMenu) { z-index: 50; }
+.notificationMenu {
+  position: absolute; z-index: 60; bottom: 0; left: calc(100% + 10px);
+  display: flex; flex-direction: column; width: min(400px, calc(100vw - 20px));
+  max-height: min(590px, calc(100dvh - 110px)); overflow: hidden;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line2);
+  border-radius: 16px; box-shadow: 0 10px 40px #0f172022, var(--sh2); outline: none;
+}
+.notificationMenuHead, .notificationTools { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px 0 16px; }
+.notificationMenuHead { padding-top: 6px; }
+.notificationMenuHead h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: -.025em; }
+.notificationMenuHead h2 span { background: var(--accent-100); color: var(--accent); border-radius: 20px; padding: 2px 8px; font: 700 12px/1.5 var(--fb); letter-spacing: normal; }
+.notificationMenu button { cursor: pointer; background: transparent; border: 0; font-family: inherit; color: inherit; }
+.notificationMenu button:disabled { opacity: .65; cursor: wait; }
+.notificationMenu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.notificationMenu .notificationClose, .notificationTools button { display: inline-flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; }
+.notificationMenu .notificationClose { width: 44px; color: var(--muted); }
+.notificationTools { min-height: 44px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.notificationTools button { color: var(--accent); gap: 5px; font-size: 12px; padding: 0 7px; font-weight: 650; white-space: nowrap; }
+.notificationMenu button:not(:disabled):hover { background: var(--sunken2); }
+/* Only the list scrolls. Rows stay in normal flow, even for long file names. */
+.notificationScroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.notificationScroll ul { list-style: none; padding: 0; margin: 0; }
+.notificationScroll li + li { border-top: 1px solid var(--line); }
+.notificationItem { display: grid; width: 100%; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: start; gap: 10px; text-align: left; padding: 15px 16px; }
+.notificationItem::before { content: ""; margin-top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.notificationItem > svg { margin-top: 2px; color: var(--muted); }
+.notificationCopy { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; white-space: normal; color: var(--ink2); font-size: 13px; line-height: 1.5; }
+.notificationCopy strong { font-size: 14px; font-weight: 650; color: var(--ink); line-height: 1.4; }
+.notificationCopy time, .notificationScroll p { color: var(--muted); font-size: 11.5px; }
+.notificationScroll p { text-align: center; padding: 8px; }
+.notificationEmpty, .notificationError { min-height: 90px; display: grid; place-items: center; gap: 8px; padding: 18px; color: var(--muted); font-size: 13px; text-align: center; }
+.notificationMenu .notificationEmpty button { color: var(--accent); }
+.notificationError { min-height: 0; padding: 12px; background: var(--danger-tint); color: var(--danger); }
 .systemStatusTrigger { position: relative; width: 42px; min-width: 42px; padding: 0; color: var(--ink2); }
 .systemStatusTrigger > svg { width: 18px; height: 18px; }
 .systemStatusIndicator { position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; border: 2px solid var(--surface); border-radius: 50%; background: var(--warn); }
@@ -1226,15 +1248,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
   .repCalendarLayout { grid-template-columns: 1fr; }
   .repAgenda { position: static; }
 }
-@media (max-width: 1100px) {
-  .globalSearch { width: 42px; min-width: 42px; flex: 0 0 42px; }
-  .globalSearchBox { display: none; }
-  .globalSearchMobileButton { display: inline-grid; }
-  .globalSearch.isOpen { position: fixed; top: 8px; left: 12px; right: 12px; width: auto; min-width: 0; z-index: 100; }
-  .globalSearch.isOpen .globalSearchBox { display: flex; background: var(--surface); box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18); }
-  .globalSearch.isOpen .globalSearchMobileButton { display: none; }
-  .globalSearch.isOpen .globalSearchResults { position: fixed; top: 58px; left: 12px; right: 12px; min-width: 0; max-height: calc(100vh - 76px); }
-}
 @media (max-width: 900px) {
   .app, .app.rail {
     display: block;
@@ -1247,24 +1260,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
     padding: 10px 12px;
     gap: 8px;
   }
-  .workspaceContext { display: grid; gap: 0; }
-  .workspaceContext span { font-size: 9.5px; line-height: 1.1; }
-  .workspaceContext span::after { display: none; }
-  .workspaceContext b { font-size: 13px; line-height: 1.2; }
-  .top > b {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-  }
-  .topclock span { display: none; }
-  .topclock b { font-size: 20px; }
-  .notificationWrap.mobile { display: inline-flex; }
+  .notificationWrap.mobile { display: inline-flex; position: static; }
   .mobileNotificationButton { position: relative; width: 44px; min-width: 44px; padding: 0; }
   .mobileNotificationButton > svg { width: 18px; height: 18px; }
   .mobileNotificationButton .navbadge { position: absolute; top: -3px; right: -3px; margin: 0; }
-  .notificationWrap.mobile .notificationMenu { position: fixed; top: 62px; right: 8px; left: auto; max-height: calc(100vh - 138px); }
+  .notificationWrap.mobile .notificationMenu { inset: calc(100% + 3px) 10px auto auto; max-height: min(620px, calc(100dvh - 150px - env(safe-area-inset-bottom))); }
+  .mobileNotificationButton[aria-expanded="true"] { color: var(--accent); background: var(--accent-100); }
   .mobileTabs {
     position: fixed;
     left: 0;
@@ -2578,15 +2579,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
   .portfolioSearch { grid-column: span 2; }
 }
 
-@media (min-width: 1101px) and (max-width: 1366px) {
-  .globalSearch { width: min(28vw, 360px); min-width: 220px; flex-basis: 360px; }
-}
-
 @media (max-width: 900px) {
   .top { min-height: 60px; }
-  .globalSearchMobileButton { width: 44px; height: 44px; }
-  .workspaceContext { max-width: min(220px, 34vw); }
-  .workspaceContext b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ckhead { top: 60px; }
   .cktabs a { min-height: 44px; display: inline-flex; align-items: center; }
   .applicationToolbar { top: 60px; }
@@ -2622,7 +2616,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
   .modalClose,
   .popmenu .mi,
   .fileActionMenu button { min-height: 44px; }
-  .notificationMenuHead > button,
   .packageMissingPanel a,
   .eligibilityRowAction,
   .reviewWindowTimes button,
@@ -2798,8 +2791,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; }
 .prospectSenderCard { display: grid; gap: 10px; padding: 12px; border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); border-radius: 9px; background: color-mix(in srgb, var(--accent-100) 45%, var(--surface)); }.prospectSenderHeading { display: flex; align-items: flex-start; gap: 8px; color: var(--accent); }.prospectSenderHeading > svg { flex: 0 0 auto; }.prospectSenderHeading > span { display: grid; gap: 2px; }.prospectSenderHeading b { color: var(--ink); font-size: 11.5px; }.prospectSenderHeading small { color: var(--ink2); font-size: 10px; }.prospectSenderGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }.prospectSenderGrid > div { min-width: 0; display: flex; align-items: flex-start; gap: 7px; padding: 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }.prospectSenderGrid > div > span:last-child { min-width: 0; display: grid; gap: 2px; }.prospectSenderIcon { flex: 0 0 auto; color: var(--accent); }.prospectSenderGrid small { color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }.prospectSenderGrid b { overflow-wrap: anywhere; font-size: 10.5px; }.prospectSenderGrid em { color: var(--muted); font-size: 9.5px; font-style: normal; line-height: 1.35; overflow-wrap: anywhere; }
 .prospectCollateralPicker { min-width: 0; display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }.prospectCollateralPicker > legend { margin-bottom: 5px; color: var(--ink); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .055em; }.prospectCollateralPicker:disabled { opacity: .72; }.prospectCollateralChoices { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken2); }.prospectCollateralChoiceHeader { display: flex; align-items: center; justify-content: space-between; gap: 10px; }.prospectCollateralChoiceHeader > span:first-child { display: grid; gap: 1px; }.prospectCollateralChoiceHeader > span:last-child { display: flex; gap: 5px; }.prospectCollateralChoiceHeader b { font-size: 11px; }.prospectCollateralChoiceHeader small { color: var(--muted); font-size: 9.5px; }.prospectCollateralChoiceRows { max-height: 270px; overflow: auto; display: grid; gap: 6px; }.prospectCollateralChoiceRow { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }.prospectCollateralChoiceRow.selected { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); background: color-mix(in srgb, var(--accent-100) 45%, var(--surface)); }.prospectCollateralChoiceRow > label { min-width: 0; flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; }.prospectCollateralChoiceRow > label > svg { flex: 0 0 auto; color: var(--accent); }.prospectCollateralChoiceRow > label > span { min-width: 0; display: grid; gap: 1px; }.prospectCollateralChoiceRow b, .prospectCollateralChoiceRow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.prospectCollateralChoiceRow b { font-size: 10.5px; }.prospectCollateralChoiceRow small { color: var(--muted); font-size: 9.5px; }.prospectNoCollateralChoice { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border: 1px dashed var(--line2); border-radius: 7px; cursor: pointer; }.prospectNoCollateralChoice.selected { border-style: solid; border-color: color-mix(in srgb, var(--warn) 42%, var(--line)); background: var(--warn-tint); }.prospectNoCollateralChoice > svg { flex: 0 0 auto; color: var(--muted); }.prospectNoCollateralChoice > span { display: grid; gap: 1px; }.prospectNoCollateralChoice b { font-size: 10.5px; }.prospectNoCollateralChoice small { color: var(--muted); font-size: 9.5px; }.prospectAttachmentRequired { padding: 8px 9px; border-radius: 6px; background: var(--warn-tint); color: var(--warn); font-size: 10px; font-weight: 700; }
 
-/* Shared dealer email queue and notification countdowns. */
-.prospectOutboxFilters { justify-content: space-between; }.prospectOutboxFilters > span { display: grid; gap: 1px; }.prospectOutboxFilters small { color: var(--muted); font-size: 10.5px; }.prospectOutboxFilters .field { width: 190px; }.prospectOutboxRows { display: grid; gap: 7px; }.prospectOutboxRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; color: inherit; text-decoration: none; }.prospectOutboxRow:hover { border-color: var(--accent-200); background: var(--accent-100); }.prospectOutboxIcon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: var(--sunken); color: var(--accent); }.prospectOutboxCopy { min-width: 0; display: grid; gap: 2px; }.prospectOutboxCopy b, .prospectOutboxCopy small, .prospectOutboxCopy em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.prospectOutboxCopy small { color: var(--muted); font-size: 10.5px; }.prospectOutboxCopy em { color: var(--danger); font-size: 10px; font-style: normal; }.prospectOutboxTimer, .notificationCountdown { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); font-size: 10.5px; font-weight: 800; white-space: nowrap; }.notificationCountdown { margin-top: 3px; }
+/* Shared dealer email queue. */
+.prospectOutboxFilters { justify-content: space-between; }.prospectOutboxFilters > span { display: grid; gap: 1px; }.prospectOutboxFilters small { color: var(--muted); font-size: 10.5px; }.prospectOutboxFilters .field { width: 190px; }.prospectOutboxRows { display: grid; gap: 7px; }.prospectOutboxRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; color: inherit; text-decoration: none; }.prospectOutboxRow:hover { border-color: var(--accent-200); background: var(--accent-100); }.prospectOutboxIcon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: var(--sunken); color: var(--accent); }.prospectOutboxCopy { min-width: 0; display: grid; gap: 2px; }.prospectOutboxCopy b, .prospectOutboxCopy small, .prospectOutboxCopy em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.prospectOutboxCopy small { color: var(--muted); font-size: 10.5px; }.prospectOutboxCopy em { color: var(--danger); font-size: 10px; font-style: normal; }.prospectOutboxTimer { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); font-size: 10.5px; font-weight: 800; white-space: nowrap; }
 
 @media (max-width: 1100px) {
   .prospectToolbar { grid-template-columns: minmax(230px, 1fr) repeat(3, minmax(135px, .5fr)) auto; }.prospectToolbar.withOwner { grid-template-columns: minmax(230px, 1fr) repeat(4, minmax(130px, .5fr)) auto; }.prospectTotal { grid-column: 1 / -1; text-align: left; }
