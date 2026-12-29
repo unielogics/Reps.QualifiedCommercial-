@@ -311,6 +311,16 @@
 .bookChannel input {margin:0;accent-color:var(--petrol)}
 .bookChannel button {width:100%;min-height:46px}
 .bookChannel button:disabled {opacity:.5;cursor:default}
+.bookChannel[data-tone=success] {--channel-ink:#09613e;background:#e8f8ef;border-color:#7ac79f}
+.bookChannel[data-tone=error] {--channel-ink:#9e2429;background:#fff0f0;border-color:#e99899}
+.bookChannel[data-tone=pending] {--channel-ink:#81520a;background:#fff7e4;border-color:#e3c17c}
+[data-theme=obsidian] .bookChannel[data-tone=success] {--channel-ink:#9aebbb;background:#12382e;border-color:#377d5d}
+[data-theme=obsidian] .bookChannel[data-tone=error] {--channel-ink:#ffb7b9;background:#45232d;border-color:#a4505d}
+[data-theme=obsidian] .bookChannel[data-tone=pending] {--channel-ink:#ffda8f;background:#3b3021;border-color:#997739}
+.bookChannel[data-tone]:not([data-tone=ready]) strong,.bookChannel p[role=status] {color:var(--channel-ink)}
+.bookChannel p[role=status] {display:flex;align-items:flex-start;gap:8px;font-weight:600;margin:0}
+.bookChannel svg {flex-shrink:0}
+.bookChannel p[role=status] svg {margin-top:1px}
 .bookFacts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-block:6px;padding-block:12px;border-block:1px solid var(--line);color:var(--muted);font:400 13px/1.4 var(--fb)}
 .bookFacts b {display:block;color:var(--ink);font-weight:500}
 .bookLegacy .portfolioTable td {overflow-wrap:anywhere}
