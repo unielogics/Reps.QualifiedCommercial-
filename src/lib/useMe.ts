@@ -11,6 +11,8 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 
+export type ConsoleEntry = { key: "funding" | "field_desk" | "audit" | "capital"; label: string; url: string };
+
 export type Me = {
   id: string; email: string; name: string; role: string; account_types: Array<"funding" | "field_desk" | "audit">;
   phone?: string | null;
@@ -19,7 +21,7 @@ export type Me = {
   // The consoles this login may sign in to, in fixed order, with absolute URLs.
   // Older backends do not send it: undefined means "unknown", and canEnter
   // below falls back to the role rule this app used before the field existed.
-  consoles?: Array<{ key: "funding" | "field_desk" | "audit"; label: string; url: string }>;
+  consoles?: ConsoleEntry[];
   // The platform-documents gate: acknowledgment missing or out of date.
   // Computed by the backend so the apps cannot disagree.
   needs_acknowledgment?: boolean;
