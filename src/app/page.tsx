@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, MoreVertical, Pencil, Tag } from "lucide-react";
@@ -47,8 +47,11 @@ function stageChip(row: Row) {
 
 export default function Portfolio() {
   const router = useRouter();
+  const files = usePathname() === "/files";
+  const [filters, setFilters] = useState(false);
   const routeSearch = useSearchParams();
-  const { getToken } = useAuth();
+  const shared = files && routeSearch.get("view")==="field";
+  const { getToken, userId } = useAuth();
   const queryClient = useQueryClient();
   const { isRep, isTeam, isSuperAdmin } = useMe();
   const [creating, setCreating] = useState(false);
@@ -91,11 +94,11 @@ export default function Portfolio() {
   }).toString(), [archive, bank, credit, isSuperAdmin, lifecycle, page, queryText, sortDir, stage, training]);
 
   const portfolio = useQuery({
-    queryKey: ["portfolio", queryString], enabled: isRep || isTeam,
+    queryKey: ["portfolio", userId, queryString], enabled: files && !shared && (isRep || isTeam),
     queryFn: async () => api<Page>(`/dealer-os/portfolio?${queryString}`, { authToken: (await getToken()) ?? undefined }),
   });
   const unread = useQuery({
-    queryKey: ["unread-summary"], enabled: isRep || isTeam, staleTime: 30_000,
+    queryKey: ["unread-summary",userId], enabled: isRep || isTeam, staleTime: 30_000,
     queryFn: async () => api<UnreadSummary>("/dealer-os/unread-summary", { authToken: (await getToken()) ?? undefined }),
   });
   const archiveMutation = useMutation({
@@ -152,17 +155,20 @@ export default function Portfolio() {
 
   return (
     <>
-      <FieldVisits onStart={() => { setCreating(true); setCreatingMinimized(false); }} />
-      <div className="hd portfolioHeading">
-        <div><h2>Existing files</h2><p className="lede">Continue an application or review its next requirements.</p></div>
-      </div>
-
-      <div className={`portfolioControls mt${isSuperAdmin ? " withArchive" : ""}`}>
+      {files && <section className="bookPage">
+        <header className="bookBetween"><h1>Files</h1><button type="button" className="bookBack" onClick={()=>{setCreating(true); setCreatingMinimized(false);}}>+ New application</button></header>
+        <nav aria-label="File views" className="bookSwitch">
+          <button type="button" aria-pressed={!shared} onClick={()=>router.replace("/files")}>Existing files</button>
+          <button type="button" aria-pressed={shared} onClick={()=>router.replace("/files?view=field")}>Field applications</button>
+        </nav>
+        <div className="bookFilters"><input className="field" type="search" aria-label="Search files" placeholder="Search files" value={searchText} onChange={event=>setSearchText(event.target.value)} />{!shared&&<button type="button" className="btn" aria-expanded={filters} onClick={()=>setFilters(!filters)}>Filters{[bank,stage,credit].some(x=>x!=="all") || lifecycle!=="active" || archive!=="active" || training!=="exclude" ? " •" : ""}</button>}</div></section>}
+      {(!files || shared) && <FieldVisits files={files} search={queryText} onStart={() => { setCreating(true); setCreatingMinimized(false); }} />}
+      {files && !shared && <section className="bookLegacy">
+      <div className={`portfolioControls mt${filters ? "" : " bookCollapsed"}${isSuperAdmin ? " withArchive" : ""}`}>
         <div className="seg productMode" role="tablist" aria-label="Application lifecycle">
           <button type="button" className={lifecycle === "active" ? "on" : ""} onClick={() => setLifecycle("active")}>Applications</button>
           <button type="button" className={lifecycle === "draft" ? "on" : ""} onClick={() => setLifecycle("draft")}>Drafts</button>
         </div>
-        <input className="field portfolioSearch" type="search" placeholder="Search business, owner, email, or address" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
         <select className="field" aria-label="Stage" value={stage} onChange={(event) => setStage(event.target.value)}>
           <option value="all">All stages</option><option value="awaiting">Awaiting verification</option><option value="verified">Verified</option><option value="contract">In contract</option>
         </select>
@@ -185,7 +191,7 @@ export default function Portfolio() {
       <div className="panel mt fieldPortfolioPanel">
         <div className="tblwrap">
           <table className="tbl portfolioTable">
-            <thead><tr><th>Applicant</th><th>Owners</th><th>Where</th><th>Stage</th><th>Bank</th><th>Credit</th><th className="r">Requested</th><th>Updated</th><th aria-label="Actions" /></tr></thead>
+            <thead><tr><th>Applicant</th><th>Owners</th><th>Location</th><th>Stage</th><th>Bank</th><th>Credit</th><th className="r">Requested</th><th>File dates</th><th aria-label="Actions" /></tr></thead>
             <tbody>
               {rows.map((row) => {
                 const href = `/applications/${row.id}`;
@@ -194,12 +200,12 @@ export default function Portfolio() {
                   onClick={(event) => { if (!isInteractiveTarget(event.target)) router.push(href); }}
                   onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !isInteractiveTarget(event.target)) { event.preventDefault(); router.push(href); } }}>
                   <td><b>{row.name}</b>{row.is_training && <span className="cellchip c-gold">Training</span>}{row.workflow_ungated && <span className="cellchip c-acc">Ungated</span>}<span className="sub num" style={{ display: "block" }}>{row.case_ref || "No case reference"}</span></td>
-                  <td className="ownerSummary">{row.owners.length ? row.owners.slice(0, 2).map((owner) => owner.name).join(", ") : "—"}{row.owners.length > 2 && <span className="sub"> +{row.owners.length - 2}</span>}</td>
-                  <td className="sub">{[row.city, row.state].filter(Boolean).join(", ") || row.address || "—"}</td>
+                  <td className="ownerSummary"><span className="bookMobileLabel">Owner · </span>{row.owners.length ? row.owners.slice(0, 2).map((owner) => owner.name).join(", ") : "Not recorded"}{row.owners.length > 2 && <span className="sub"> +{row.owners.length - 2}</span>}</td>
+                  <td className="sub"><span className="bookMobileLabel">Location · </span>{[row.city, row.state].filter(Boolean).join(", ") || row.address || "Not recorded"}</td>
                   <td>{row.application_lifecycle === "draft" ? <span className="cellchip c-mut">{row.draft_source === "booking" ? "Draft · booked" : "Draft"}</span> : stageChip(row)}{unreadCount > 0 && <span className="cellchip c-acc">{unreadCount} new</span>}</td>
-                  <td><span className={`cellchip ${row.bank_linked ? "c-ok" : "c-warn"}`}>{row.bank_linked ? "Linked" : "Awaiting"}</span></td>
-                  <td><span className={`cellchip ${row.credit_returned ? "c-ok" : "c-warn"}`}>{row.credit_returned ? "Returned" : "Awaiting"}</span></td>
-                  <td className="r num">{money(row.funding_goal)}</td><td className="sub num">{new Date(row.updated_at).toLocaleDateString()}</td>
+                  <td><span className={`cellchip ${row.bank_linked ? "c-ok" : "c-warn"}`}><span className="bookMobileLabel">Bank · </span>{row.bank_linked ? "Linked" : "Awaiting"}</span></td>
+                  <td><span className={`cellchip ${row.credit_returned ? "c-ok" : "c-warn"}`}><span className="bookMobileLabel">Credit · </span>{row.credit_returned ? "Returned" : "Awaiting"}</span></td>
+                  <td className="r num"><small className="bookMobileLabel">{row.client_requested_amount!=null?"Requested ":"Goal "}</small>{money(row.client_requested_amount ?? row.funding_goal)}{row.client_requested_amount!=null && row.funding_goal!=null && row.client_requested_amount!==row.funding_goal && <span className="sub" style={{display:"block"}}>Goal {money(row.funding_goal)}</span>}</td><td className="sub num"><span>Updated {new Date(row.updated_at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span><small style={{display:"block"}}>Added {new Date(row.created_at).toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}</small></td>
                   <td className="r"><div className="fileActions" onPointerDown={(event) => event.stopPropagation()}>
                     <button type="button" className="iconAction" title="File actions" aria-label={`Actions for ${row.name}`} aria-expanded={actionMenu?.id === row.id} onClick={(event) => toggleActionMenu(event, row.id)}><MoreVertical size={18} /></button>
                     {actionMenu?.id === row.id && createPortal(<div className="fileActionMenu" role="menu" style={{ left: actionMenu.left, top: actionMenu.top }} onPointerDown={(event) => event.stopPropagation()}>
@@ -222,8 +228,9 @@ export default function Portfolio() {
         </div></div>
       </div>
 
-      {creating && <ApplicationWizardDrawer onClose={() => { setCreating(false); setCreatingMinimized(false); }} onMinimize={() => setCreatingMinimized(true)} minimized={creatingMinimized} />}
-      {creating && creatingMinimized && <div className="draftDockTab"><button type="button" onClick={() => setCreatingMinimized(false)}>New application</button><button type="button" aria-label="Close new application" onClick={() => { setCreating(false); setCreatingMinimized(false); }}>×</button></div>}
+      </section>}
+      {creating && <ApplicationWizardDrawer onClose={() => { setCreating(false); setCreatingMinimized(false); if(routeSearch.get("new")==="1")router.replace(files?"/files":"/"); }} onMinimize={() => setCreatingMinimized(true)} minimized={creatingMinimized} />}
+      {creating && creatingMinimized && <div className="draftDockTab"><button type="button" onClick={() => setCreatingMinimized(false)}>New application</button><button type="button" aria-label="Close new application" onClick={() => { setCreating(false); setCreatingMinimized(false); if(routeSearch.get("new")==="1")router.replace(files?"/files":"/"); }}>×</button></div>}
 
       {archiveTarget && <div className="modalOverlay" role="presentation" onClick={() => setArchiveTarget(null)}><section className="archiveDialog" role="dialog" aria-modal="true" aria-labelledby="archive-title" onClick={(event) => event.stopPropagation()}>
         <div className="modalHead"><b id="archive-title">Archive {archiveTarget.name}</b><span className="sp" /><button type="button" className="modalClose" aria-label="Close" onClick={() => setArchiveTarget(null)}>×</button></div>

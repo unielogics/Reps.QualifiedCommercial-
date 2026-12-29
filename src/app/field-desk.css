@@ -194,3 +194,135 @@
   .fieldCaptureForm { padding:20px; }
 }
 @media(prefers-reduced-motion:reduce) { .fieldVisitCard { transition:none; } .fieldVisitCard:hover { transform:none; } }
+
+
+/* Directory and daily work share one column on phones. */
+.bookPage,.bookLegacy,.bookFilters { width:min(100%,1040px); margin:0 auto 20px; min-width:0; }
+.bookNarrow,.bookDirectory {max-width:680px}
+.bookPage h1,.bookPage h2,.bookPage h3,.bookPage p {margin:0}
+.bookPage h1 {font:700 clamp(25px,4vw,34px)/1.14 var(--fh);letter-spacing:-.036em}
+.bookPage h2,.bookLegacy h2 {font:650 19px/1.2 var(--fh);letter-spacing:-.025em}
+.bookPage h3,.bookLine b {font:650 16px/1.3 var(--fh);letter-spacing:-.012em}
+.bookBetween,.bookSection,.bookLine,.bookFilters,.bookSearch,.bookActions,.bookPager,.bookBack,.bookLoad,.bookPrimary,.bookIcon,.bookActions a,.bookPerson span {display:flex;align-items:center;gap:10px}
+.bookBetween,.bookSection {justify-content:space-between}
+.bookPage header {min-height:51px;margin:4px 0 18px}
+.bookKicker {color:var(--petrol);font-size:13px;font-weight:650;padding-bottom:4px}
+.bookPager {gap:0;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--surface)}
+.bookPager button,.bookIcon {display:grid;place-items:center;width:44px;height:44px;color:var(--ink);background:none;border:0;cursor:pointer}
+.bookPager button:disabled {opacity:.32}
+.bookPager svg {width:18px}
+.bookPager button+button {border-left:1px solid var(--line)}
+.bookMetrics {display:grid;grid-template-columns:2fr 3fr;padding:20px 0;color:#fff;background:#123e39;border-radius:19px;font-variant-numeric:tabular-nums}
+.bookMetrics div {display:grid;gap:5px;padding-inline:clamp(18px,5vw,34px)}
+.bookMetrics div+div {border-left:1px solid #ffffff3d}
+.bookMetrics span {font-weight:500;font-size:13px;color:#cae7df}
+.bookMetrics strong {font:600 clamp(26px,6.3vw,36px)/1.15 var(--fh);letter-spacing:-.035em;overflow-wrap:anywhere}
+.bookPrimary,.bookIcon {cursor:pointer;background:var(--accent);color:white;border-radius:14px;border:0}
+.bookPrimary {width:100%;min-height:54px;padding:12px 16px;justify-content:center;font:600 15px var(--fb);margin:14px 0 10px}
+.bookPrimary svg:nth-child(2) {margin-left:auto}
+.bookPrimary:disabled {opacity:.6}
+.bookActions a,.bookFilters .btn {font-weight:600;min-height:46px;border-radius:13px;justify-content:center;border:1px solid var(--line2);background:var(--surface);color:var(--ink)}
+.bookActions a {flex:1;font-size:13px}
+.bookActions svg,.bookLine>svg:first-child,.bookBack,.bookLoad,.bookSection a {color:var(--petrol)}
+.bookSection {margin:24px 1px 11px}
+.bookSection a {font-weight:600;font-size:13px;padding:10px}
+.bookList,.bookEmpty,.bookForm {border:1px solid var(--line);background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--sh1)}
+.bookList+.bookList {margin-top:12px}
+.bookEmpty {text-align:center;padding:24px 12px;color:var(--muted);font-size:14px}
+.bookVisit,.bookLine {display:flex;min-width:0;padding:15px 16px;color:var(--ink);overflow-wrap:anywhere}
+.bookVisit {flex-direction:column;gap:5px}
+.bookVisit+.bookVisit,.bookLine+.bookLine,.bookList>div+div>.bookLine:first-child {border-top:1px solid var(--line)}
+.bookVisit .bookBetween:last-child {margin-top:6px;flex-wrap:wrap;gap:5px}
+.bookMoney {font:600 15px var(--fh);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bookStatus {font-size:12px;font-weight:600;background:var(--gold-100);color:var(--gold);padding:5px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:6px}
+.bookStatus:before {content:"";width:6px;height:6px;background:currentColor;border-radius:100%}
+.bookStatus.open {background:var(--accent-100);color:var(--accent)}
+.bookStatus.done {background:var(--petrol-100);color:var(--petrol)}
+.bookVisit time,.bookSub,.bookLine small,.bookPerson div,.bookForm small {color:var(--muted);font-size:13px}
+.bookVisit time,.bookLine small+small {font-size:12px}
+.bookVisit:hover,a.bookLine:hover,.bookActions a:hover {background:var(--sunken2)}
+.bookLine>span:not(.bookAvatar) {flex:1;display:grid;gap:4px}
+.bookLine>svg:last-child {color:var(--faint);flex-shrink:0}
+.bookLetter {background:var(--sunken);padding:6px 16px;color:var(--muted);font-size:13px!important}
+.bookAvatar {width:44px;height:44px;flex:none;display:grid;place-items:center;font:650 15px var(--fh);letter-spacing:.01em;background:var(--petrol-100);color:var(--petrol);border-radius:50%}
+.bookAvatar.tint1 {background:var(--accent-100);color:var(--accent)}
+.bookAvatar.tint2 {background:var(--gold-100);color:var(--gold)}
+.bookAvatar.tint3 {background:var(--sunken);color:var(--ink2)}
+.bookPerson {text-align:center;overflow-wrap:anywhere;margin:8px auto 20px}
+.bookPerson .bookAvatar {width:78px;height:78px;font-size:27px;margin:0 auto 13px}
+.bookPerson p {font-size:16px;color:var(--ink2);margin:5px auto 10px}
+.bookPerson div {display:flex;justify-content:center;gap:8px 14px;flex-wrap:wrap}
+.bookPerson span {gap:4px}
+.bookSearch {border:1px solid var(--line2);border-radius:14px;background:var(--surface);padding:0 14px;color:var(--muted);margin-bottom:16px}
+.bookSearch input {background:transparent;border:0;width:100%;min-width:0;min-height:46px;color:var(--ink);font-size:16px}
+.bookFilters input.field {min-width:0;flex:1;height:46px;font-size:16px}
+.bookLegacy .bookCollapsed {display:none!important}
+.bookBack,.bookLoad {min-height:46px;font-size:14px;font-weight:600}
+.bookLoad {width:100%;border:0;justify-content:center;background:transparent;cursor:pointer}
+.bookForm {display:grid;gap:16px;margin-top:20px;padding:18px}
+.bookForm label {font-size:14px;font-weight:600;line-height:1.5}
+.bookForm small {font-weight:400}
+.bookForm input.field {margin-top:5px;width:100%;font-size:16px;height:48px;scroll-margin-block:100px}
+.bookCheck {display:flex;gap:10px;color:var(--muted);align-items:flex-start}
+.bookCheck input {width:21px;height:21px;flex:none}
+.bookForm .bookPrimary {margin:0}
+.bookLegacy .paginationRow .btn,.bookLegacy .portfolioControls .field,.bookLegacy .seg button {min-height:44px}
+@media(min-width:810px) {
+  .bookColumns {display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .bookColumns section {min-width:0}
+  .bookMetrics {grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px) {
+  .bookLegacy .portfolioControls:not(.bookCollapsed) {display:grid;grid-template-columns:1fr 1fr}
+  .bookLegacy .portfolioControls>* {min-width:0;grid-column:auto}
+  .bookLegacy .portfolioControls .seg {grid-column:1/-1}
+  .bookLegacy .paginationRow {flex-wrap:wrap}
+}
+
+
+.bookPage a {text-decoration:none}
+.bookPage button.bookBack {border:0;background:none;font-size:14px;cursor:pointer}
+.bookSwitch {display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;border-radius:15px;background:var(--sunken);margin-bottom:14px;border:1px solid var(--line)}
+.bookSwitch button {font:600 14px var(--fb);color:var(--muted);background:none;cursor:pointer;border:0;min-height:44px;border-radius:11px}
+.bookSwitch button[aria-pressed=true] {color:var(--ink);background:var(--surface);box-shadow:var(--sh1)}
+.bookPage a:focus-visible,.bookPage button:focus-visible {outline:2px solid var(--petrol);outline-offset:-3px}
+.bookPage .bookFilters {margin-bottom:0}
+.bookPage:has(.bookSwitch) {margin-bottom:12px}
+.bookPage .bookPrimary {background:#1b4b9e;color:white}
+.bookLegacy .fieldPortfolioPanel {margin-top:0}
+.bookLegacy .portfolioControls {margin-bottom:14px}
+.bookMobileLabel {display:none}
+.bookConsent {text-align:left;border-block:1px solid var(--line);margin:20px 0;padding:18px 0}
+.bookConsent h3 {font:650 20px/1.3 var(--fh);margin:0}
+.bookConsent p,.bookChannel label {font:400 14px/1.45 var(--fb);color:var(--muted);margin:6px 0}
+.bookChannel {margin-top:12px;display:grid;gap:9px;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:15px}
+.bookChannel strong {display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;font-size:15px}
+.bookChannel input {margin:0;accent-color:var(--petrol)}
+.bookChannel button {width:100%;min-height:46px}
+.bookChannel button:disabled {opacity:.5;cursor:default}
+.bookFacts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-block:6px;padding-block:12px;border-block:1px solid var(--line);color:var(--muted);font:400 13px/1.4 var(--fb)}
+.bookFacts b {display:block;color:var(--ink);font-weight:500}
+.bookLegacy .portfolioTable td {overflow-wrap:anywhere}
+@media(max-width:900px){
+ .bookMobileLabel {display:inline}
+ .bookFacts {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bookLegacy .portfolioTable tr {grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .bookLegacy .portfolioTable td:nth-child(1) {grid-area:1/1/2/3;padding-right:45px;font-size:17px}
+ .bookLegacy .portfolioTable td:nth-child(2) {display:block;grid-area:2/1/3/3;max-width:none}
+ .bookLegacy .portfolioTable td:nth-child(3) {display:block;grid-area:3/1/4/3}
+ .bookLegacy .portfolioTable td:nth-child(4) {grid-area:4/1/5/2}
+ .bookLegacy .portfolioTable td:nth-child(7) {grid-area:4/2/5/3;font-weight:650;font-size:17px}
+ .bookLegacy .portfolioTable td:nth-child(5) {display:block;grid-area:5/1/6/2}
+ .bookLegacy .portfolioTable td:nth-child(6) {display:block;grid-area:5/2/6/3}
+ .bookLegacy .portfolioTable td:nth-child(8) {display:flex;grid-area:6/1/7/3;flex-wrap:wrap;gap:4px 10px;padding-top:6px;border-top:1px solid var(--line);align-items:center;font-size:12px}
+ .bookLegacy .portfolioTable td:nth-child(8) small {font-size:12px}
+}
+[data-theme="obsidian"] .bookPage {--gold-100:#413629;--petrol-100:#173e38}
+[data-theme="obsidian"] :is(.bookPrimary,.bookIcon) {background:#3163a6;color:#fff}
+[data-theme="obsidian"] .fieldHandoff .bookStatus {background:#413629;color:#ffe0a3}
+.bookPage .bookLine {gap:14px}
+.bookPage .bookLine small+small {letter-spacing:.005em}
+@media(max-width:800px) {
+  .mobileTop:has(+ .mobileTabs) .bookIcon {display:none}
+  .bookLegacy .portfolioTable tr {padding-block:16px}
+}
