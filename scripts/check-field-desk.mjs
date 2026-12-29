@@ -54,6 +54,8 @@ const roomNotice = {
 };
 async function setup(page,identity={},alerts={items:[roomNotice]}){
   const receipts={sms:'available',email:'available'};
+  const outage=page.viewportSize()?.width===390;
+  let waited=false;
   page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),path=url.pathname;
   if(path.startsWith('/api/v1/')){const respond=(json,status=200)=>route.fulfill({status,json});
     if(path==='/api/v1/auth/me')return respond({id:'rep-synthetic',name:'Taylor Reed',email:'rep@example.com',role:'field_rep',account_types:['field_desk'],dealer_prospect_pipeline_enabled:true,...identity});
@@ -80,8 +82,13 @@ async function setup(page,identity={},alerts={items:[roomNotice]}){
         const body=request.postDataJSON();assert(['sms','email'].includes(body.channel));
         assert.deepEqual(body,{channel:body.channel,applicant_opt_in:true,disclosure_version:version});
         assert.equal(receipts[body.channel],'available');
-        receipts[body.channel]='accepted';
-        return respond({status:'accepted'});
+        receipts[body.channel]=outage&&body.channel==='sms'?'waiting':'accepted';
+        return respond({status:receipts[body.channel]});
+      }
+      if(receipts.sms==='waiting'||receipts.sms==='sent'){
+        if(receipts.email==='accepted')receipts.sms='accepted';
+        else if(waited)receipts.sms='sent';
+        else waited=true;
       }
       if(receipts.email==='accepted'&&receipts.sms==='accepted'){
         receipts.sms='failed';receipts.email='delivered';
@@ -320,7 +327,13 @@ try{
     assert(await sms.isDisabled() && await email.isDisabled());
     await dialog.getByLabel('SMS opt-in').check();assert(await email.isDisabled());await noOverflow(page);
     await dialog.locator('.bookConsent').evaluate(el=>el.scrollIntoView());await capture(page,'send-'+width);
-    await sms.click();await dialog.locator('.bookChannel[data-tone=pending]').getByText(/Accepted for delivery/).waitFor();
+    await sms.click();await dialog.locator('.bookChannel[data-tone=pending]').getByText(width===390?/Waiting for a connection/:/Accepted for delivery/).waitFor();
+    if(width===390){
+      assert.equal(await sms.count(),0);await noOverflow(page);await capture(page,'waiting-390');
+      await dialog.getByRole('button',{name:'Refresh status'}).click();
+      await dialog.getByText(/Text sent. Waiting for carrier/).waitFor();
+      await capture(page,'sent-390');
+    }
     await dialog.getByLabel('Email opt-in').check();await email.click();await dialog.locator('.bookChannel[data-tone=success]').getByText('Delivered',{exact:true}).waitFor();
     await dialog.locator('.bookChannel[data-tone=error]').getByText(/Delivery failed/).waitFor();
     await dialog.getByText('Share the link manually').waitFor();
